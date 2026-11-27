@@ -1,5 +1,5 @@
 # SSS
 
-## Connect the dots
+## Connect The Dots
 
-[Download Connect the dots 2.0 for Android or web](Connect-the-dots/README.md).
+[Download Connect The Dots 3.0 for Android or web](Connect-the-dots/README.md).
