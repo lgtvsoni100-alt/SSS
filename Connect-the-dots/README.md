@@ -1,4 +1,4 @@
-# Connect The Dots 6
+# Connect The Dots 7
 
 [Open the website](https://threadline-board.infinitepastry.chatgpt.site/).
 
@@ -33,8 +33,12 @@ In **Arrange**, align elements to the selection, first selected element, or visi
 
 Use **Square** or **Circle** on any element. For images and GIFs, choose Transparent or Color fill, then adjust the background color and opacity in the element menu.
 
+Use **Keybinds** to remap shortcuts or assign number keys to saved profiles. Open the movable **Profile legend** in **Settings → Profiles**. Routes can snap to strings to create junctions, and Layer order stacks elements, strings, and drawings together. **Smart pointer** is optional in **Settings → Layout**.
+
+Click **Map** to expand the overview. The synchronized workspace limit is 256 MB after compression and encoding. Update each device to v7 to sync workspaces beyond the earlier limit.
+
 APK SHA-256
 
 ```text
-0ab5256538db8e4c474112bc85ac6c724a782571008684716d383405506eb84e
+d1348784f716c53436457d5cf0c3c4083cd4a22a76187650df8928a8baf998a4
 ```
