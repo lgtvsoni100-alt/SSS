@@ -1,4 +1,4 @@
-# Connect The Dots 4.0
+# Connect The Dots 5.0
 
 [Open the website](https://threadline-board.infinitepastry.chatgpt.site/).
 
@@ -19,12 +19,16 @@ Use **Adjust picture on board** to drag and zoom a picture inside a shape. Choos
 
 On Android, the tool dock stays on screen. **Tools** opens the markup sheet and **Edit** opens the selected element's settings. Tap a pin to highlight destinations. On desktop, right-click to open contextual actions and drag with the middle mouse button to pan.
 
-The laser draws only while pressed. Set its trail, width, spacing, glow and linger under **Tools → Laser settings**. **Settings → Archives** lets you set or change the password for encrypted archived boards. Folders and encrypted archives sync with the workspace.
+The laser draws only while pressed. Set its trail, width, spacing, glow and linger under **Tools → Laser settings**. **Settings → Locker** lets you set or change the password for encrypted archived boards. Folders and encrypted Locker cases sync with the workspace.
 
 [Open the standalone HTML in a browser](https://threadline-board.infinitepastry.chatgpt.site/downloads/Connect-the-dots.html). Download the HTML to use it offline.
+
+Tap text or a title on the board to edit it directly. Select and delete the title to remove it. Use the floating controls for formatting, edge cropping and grid-aware size adjustments. Strings have seven rope textures and show a wrap around every connected pin.
+
+Open a case inside **Locker** to work on it while it stays separate from the regular workspace. Leaving the Locker saves the encrypted case and locks it automatically. Synced devices receive the encrypted edits after you leave.
 
 APK SHA-256
 
 ```text
-580330d63e2d196ff1ca5552f72589a8bdfca1c338b8cdca23f5d8130cee54d6
+c4c9cb8de2d081f1f61ae40915dc6f89d76765064f605f9a3196f33d5e342af1
 ```
