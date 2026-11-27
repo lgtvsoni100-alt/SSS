@@ -1,5 +1,5 @@
 # SSS
 
-## Threadline downloads
+## Connect the dots
 
-[Open the Threadline folder for Android, HTML, TXT and source downloads](Threadline/README.md). Current version is **1.0.5**.
+[Download Connect the dots 2.0 for Android or web](Connect-the-dots/README.md).
