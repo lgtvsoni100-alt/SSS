@@ -1,4 +1,4 @@
-# Connect The Dots 5.0
+# Connect The Dots 5.1
 
 [Open the website](https://threadline-board.infinitepastry.chatgpt.site/).
 
@@ -13,7 +13,7 @@ Use **Add to board** to browse elements and drawing tools. Each element opens a 
 
 Edit or create profiles in **Settings → Profiles**. Load them from the matching element menu. Boards and profiles save locally and sync when devices are online and signed in to the same account. Both devices can stay open. Concurrent board edits are kept in separate copies.
 
-Select a text card to see the current font size and nine-position alignment. Double-tap an adjustment control to restore its previous value. In **Route**, add a joint, straighten a string, or choose **Along string**, **Board axes**, or **Free** snapping.
+Select a text card to see the current font size and nine-position alignment. Double-tap an adjustment control to restore its previous value. In **Alignment**, add a joint, straighten a string, or choose **Along string**, **Board axes**, or **Free** snapping.
 
 Use **Adjust picture on board** to drag and zoom a picture inside a shape. Choose **Custom polygon** to make your own outline. GIFs and whiteboards each have an entry in **Add to board**. Double-tap a whiteboard to open its painting tools. Set laser linger time under **Settings → Layout**.
 
@@ -27,8 +27,10 @@ Tap text or a title on the board to edit it directly. Select and delete the titl
 
 Open a case inside **Locker** to work on it while it stays separate from the regular workspace. Leaving the Locker saves the encrypted case and locks it automatically. Synced devices receive the encrypted edits after you leave.
 
+In **Settings → Layout**, adjust element position snap and dimension snap independently, and turn on rulers and center or quarter guides. Select images and GIFs to match their size or shape. Use **Paint** on a whiteboard or add an **Action button** to open a file or start playback.
+
 APK SHA-256
 
 ```text
-c4c9cb8de2d081f1f61ae40915dc6f89d76765064f605f9a3196f33d5e342af1
+3cb5c1c43519bb8fc37256691aa99b49227d11f2d9fe372818c13000ee8d5afe
 ```
