@@ -1,4 +1,4 @@
-# Connect The Dots 3.0
+# Connect The Dots 4.0
 
 [Open the website](https://threadline-board.infinitepastry.chatgpt.site/).
 
@@ -17,8 +17,14 @@ Select a text card to see the current font size and nine-position alignment. Dou
 
 Use **Adjust picture on board** to drag and zoom a picture inside a shape. Choose **Custom polygon** to make your own outline. GIFs and whiteboards each have an entry in **Add to board**. Double-tap a whiteboard to open its painting tools. Set laser linger time under **Settings → Layout**.
 
+On Android, the tool dock stays on screen. **Tools** opens the markup sheet and **Edit** opens the selected element's settings. Tap a pin to highlight destinations. On desktop, right-click to open contextual actions and drag with the middle mouse button to pan.
+
+The laser draws only while pressed. Set its trail, width, spacing, glow and linger under **Tools → Laser settings**. **Settings → Archives** lets you set or change the password for encrypted archived boards. Folders and encrypted archives sync with the workspace.
+
+[Open the standalone HTML in a browser](https://threadline-board.infinitepastry.chatgpt.site/downloads/Connect-the-dots.html). Download the HTML to use it offline.
+
 APK SHA-256
 
 ```text
-52dbb11511676c7d7c98ea725a2da33936babf8c3103763f82ff083537c2a53b
+580330d63e2d196ff1ca5552f72589a8bdfca1c338b8cdca23f5d8130cee54d6
 ```
