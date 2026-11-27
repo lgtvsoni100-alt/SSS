@@ -1,4 +1,4 @@
-# Connect The Dots 5.1
+# Connect The Dots 6
 
 [Open the website](https://threadline-board.infinitepastry.chatgpt.site/).
 
@@ -29,8 +29,12 @@ Open a case inside **Locker** to work on it while it stays separate from the reg
 
 In **Settings → Layout**, adjust element position snap and dimension snap independently, and turn on rulers and center or quarter guides. Select images and GIFs to match their size or shape. Use **Paint** on a whiteboard or add an **Action button** to open a file or start playback.
 
+In **Arrange**, align elements to the selection, first selected element, or visible canvas. Use Distribute for equal gaps or Pack for a specific gap. Use **Tools → Select multiple** on a phone. **Settings → Layout** has smart guide and object snap switches.
+
+Use **Square** or **Circle** on any element. For images and GIFs, choose Transparent or Color fill, then adjust the background color and opacity in the element menu.
+
 APK SHA-256
 
 ```text
-3cb5c1c43519bb8fc37256691aa99b49227d11f2d9fe372818c13000ee8d5afe
+0ab5256538db8e4c474112bc85ac6c724a782571008684716d383405506eb84e
 ```
