@@ -1328,6 +1328,8 @@ document.addEventListener('pointercancel',finishAngleGesture);
 
 const clipboardKind='application/x-threadline-selection+json';
 const clipboardPrefix='Threadline selection\n';
+const clipboardReference='Threadline local selection\n';
+let localBoardClipboard;
 function clipboardIsEditing(target){
  return target?.closest?.('input,textarea,select,[contenteditable]')||$('dialog').open||$('settings-window').open;
 }
@@ -1342,9 +1344,20 @@ function boardClipboardPayload(){
   groups:p.groups,magnets:p.magnets,grid:p.grid}};
  return JSON.stringify(data);
 }
+function boardClipboardText(payload){
+ const text=clipboardPrefix+payload;
+ if(!window.ThreadlineAndroid||text.length<100000)return text;
+ // Keep large attachments out of Android's system clipboard transaction.
+ const record=localBoardClipboard={id:uid(),payload};
+ if(db){
+  const tx=db.transaction('workspace','readwrite');
+  tx.objectStore('workspace').put(record,'board-clipboard');
+ }
+ return clipboardReference+record.id;
+}
 function copyBoardSelection(){
  const payload=boardClipboardPayload();if(!payload)return;
- const text=clipboardPrefix+payload;
+ const text=boardClipboardText(payload);
  if(window.ThreadlineAndroid?.copyBoardText){window.ThreadlineAndroid.copyBoardText(text);return;}
  if(navigator.clipboard?.writeText){
   navigator.clipboard.writeText(text).then(()=>toast('Copied selection')).catch(()=>toast('Use Ctrl or Command + C to copy.'));
@@ -1390,6 +1403,19 @@ function pasteBoardSelection(raw){
 }
 function pasteBoardText(text){
  if(!openCase()||boardOnly||!text?.trim())return;
+ if(text.startsWith(clipboardReference)){
+  const id=text.slice(clipboardReference.length),caseId=openCase().id;
+  const restore=record=>{
+   if(openCase()?.id!==caseId||boardOnly)return;
+   if(record?.id===id) pasteBoardSelection(record.payload);
+   else toast('This selection is stored on the device where it was copied.');
+  };
+  if(localBoardClipboard?.id===id||!db){restore(localBoardClipboard);return;}
+  const request=db.transaction('workspace').objectStore('workspace').get('board-clipboard');
+  request.onsuccess=()=>restore(request.result);
+  request.onerror=()=>restore(null);
+  return;
+ }
  if(text.startsWith(clipboardPrefix)&&pasteBoardSelection(text.slice(clipboardPrefix.length)))return;
  if(selected.size)return;
  const body=text.trim();
@@ -1417,8 +1443,9 @@ function systemPaste(){
 document.addEventListener('copy',e=>{
  if(!openCase()||boardOnly||clipboardIsEditing(e.target)||!e.clipboardData)return;
  const payload=boardClipboardPayload();if(!payload)return;
- e.clipboardData.setData('text/plain',clipboardPrefix+payload);
- try{e.clipboardData.setData(clipboardKind,payload);}catch{}
+ const text=boardClipboardText(payload);
+ e.clipboardData.setData('text/plain',text);
+ if(!text.startsWith(clipboardReference))try{e.clipboardData.setData(clipboardKind,payload);}catch{}
  e.preventDefault();toast('Copied selection');
 });
 document.addEventListener('paste',e=>{
@@ -1426,6 +1453,7 @@ document.addEventListener('paste',e=>{
  const payload=e.clipboardData.getData(clipboardKind);
  if(payload&&pasteBoardSelection(payload)){e.preventDefault();return;}
  const text=e.clipboardData.getData('text/plain');
+ if(text.startsWith(clipboardReference)){e.preventDefault();pasteBoardText(text);return;}
  if(text.startsWith(clipboardPrefix)&&pasteBoardSelection(text.slice(clipboardPrefix.length))){e.preventDefault();return;}
  if(selected.size)return;
  const files=Array.from(e.clipboardData.files||[]).filter(file=>file.type.startsWith('image/'));

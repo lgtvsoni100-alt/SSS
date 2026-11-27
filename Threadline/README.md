@@ -1,4 +1,4 @@
-# Threadline 1.0.4
+# Threadline 1.0.5
 
 Download the APK directly to install Threadline on Android.
 
@@ -18,5 +18,5 @@ Select a card to open its floating menu for editing, textures and pins. Use Copy
 APK SHA-256
 
 ```text
-273796c04607f2b382cf6b2025c08af8bee88c2094ea3426a1049d957cb0ed4c
+a5ee513fd7e7a0ed2ed862aa808216a39deb8d75c38bb346c76398952bf73b93
 ```
