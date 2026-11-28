@@ -1,4 +1,4 @@
-# Connect The Dots 8
+# Connect The Dots 9
 
 [Open the website](https://threadline-board.infinitepastry.chatgpt.site/).
 
@@ -39,8 +39,10 @@ Click **Map** to expand the overview. The synchronized workspace limit is 256 MB
 
 Tap a pin or diamond-shaped joint to highlight its connections, then select a string to disconnect it. **View Mode** lets you hide items or show alternate text and images. Turn on **Smart Motion** in **Settings → Layout** to drag-select or tap and immediately drag an element to move it.
 
+In v9, genuine concurrent edits go into **Sync copies** beneath the folder that contains the original case. Use **Lock folder** to encrypt entire folders and their subfolders. Joints support shape, color, and profile presets. In **Smart Motion**, drag to select, tap and drag empty canvas to pan, or tap and drag an element to move it. Update both devices before syncing the new folder format.
+
 APK SHA-256
 
 ```text
-599573f417624f7d4cee8651e8448f7bca37ef83a7ab5d97ddfb72cbd4e60c5b
+d515dd3f673eee0465a29faca5bef24f9f0677a38e0c38cbb56ecb5a9e11122c
 ```

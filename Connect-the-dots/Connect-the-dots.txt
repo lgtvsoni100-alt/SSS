@@ -908,13 +908,6 @@ body[data-layout=compact] #minimap.expanded{display:block;width:calc(100% - 24px
 }
 .card[data-type=joint] .card-inner{display:none}
 .card .joint-handle{z-index:5}
-.card .joint-handle::before{
- transform:translate(-50%,-50%) rotate(45deg);border-radius:2px;background:var(--board);
- outline:1.7px solid var(--pin-ink);box-shadow:none
-}
-.card .joint-handle:is(:hover,.pin-selected)::before{
- background:var(--pin-ink);outline:2px solid var(--accent);outline-offset:2px
-}
 #board.pin-picking.direct-connections .board-graphic.connection-active{
  opacity:1;filter:none
 }
@@ -939,6 +932,20 @@ body.board-only #view-settings{
 .view-image img{width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain;display:block}
 .card.motion-ready{outline:2px dashed var(--accent);outline-offset:4px}
 
+.card .joint-handle::before{display:none}
+.joint-marker> *{stroke:var(--board);stroke-width:1px;vector-effect:non-scaling-stroke;pointer-events:none}
+.joint-marker.joint-selected> *{stroke:var(--accent);stroke-width:1.6px}
+
+body.smart-motion :is(#toolbar,#mobile-dock) :is([data-tool=select],[data-tool=hand]){display:none}
+body.smart-motion[data-layout=compact] #mobile-dock:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
+:root{--add-button-bg:color-mix(in srgb,var(--accent) 38%,#121415);--add-button-hover:color-mix(in srgb,var(--accent) 49%,#121415)}
+#toolbar [data-tool=add],#mobile-dock button[data-action=mobile-add]:not(:disabled),#empty [data-action=add-menu]{
+ background:var(--add-button-bg);color:#fff;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 55%,#191b1b)
+}
+#toolbar [data-tool=add]:hover,#mobile-dock button[data-action=mobile-add]:hover:not(:disabled),#empty [data-action=add-menu]:hover{
+ background:var(--add-button-hover)
+}
+
 </style></head>
 <body><div id="app"><button id="drawer-shade" class="drawer-shade" data-action="drawer-close" aria-label="Close drawer"></button>
 <aside id="sidebar">
@@ -956,7 +963,7 @@ body.board-only #view-settings{
 <header><button class="bare mobile" data-action="sidebar" title="Toggle projects" data-icon="layout"></button><div class="head-left"><div class="crumb">Workspace <span>/</span> <span id="crumb"></span></div><h1 id="project-title" tabindex="0" title="Rename project"></h1></div><div class="head-actions"><button class="icon" id="locker-exit" data-action="leave-locker" title="Leave and lock Locker" hidden><span data-icon="lock"></span> <span>Leave Locker</span></button><button class="icon" id="paste-button" data-action="paste-selection" title="Paste to board" data-icon="copy"></button><button class="icon" id="view-button" data-action="view-mode" title="Board-only view" data-icon="eye"></button><button class="account-pill" data-action="account" title="Account and sync"><span class="online"></span><span id="account-status">Sign in</span></button><span class="save" id="save"><span data-icon="check"></span> All changes saved</span><button class="icon search-trigger" data-action="search" title="Search workspace · Ctrl / ⌘ K"><span data-icon="search"></span><span>Search</span><kbd>Ctrl K</kbd></button><button class="icon mobile" id="mobile-more" data-action="mobile-more" aria-expanded="false" title="Workspace menu" data-icon="more"></button><button class="export" data-action="export"><span data-icon="download"></span> <span>Export</span></button></div></header>
 <div class="subbar"><div><span class="board-tab"><span data-icon="layout"></span> Canvas</span><span id="counts"></span></div><div><button class="bare" data-action="undo" title="Undo · Ctrl / ⌘ Z" data-icon="undo"></button><button class="bare" data-action="redo" title="Redo · Ctrl / ⌘ Shift Z" data-icon="redo"></button><i></i><button class="bare" data-action="grid" title="Grid settings" data-icon="grid"></button><button class="bare" data-action="inspector" title="Toggle inspector" data-icon="panel"></button></div></div>
 <section id="studio">
-  <div id="board" aria-label="Interactive board" tabindex="0"><div id="world"><svg id="lines" xmlns="http://www.w3.org/2000/svg"><g id="relation-layer"></g><g id="draft-layer"></g></svg><div id="cards"></div><div id="wire-layer"></div><div id="stroke-layer"></div></div><svg id="layout-guides" aria-hidden="true" hidden></svg><svg id="object-guides" aria-hidden="true"></svg><canvas id="laser" aria-hidden="true"></canvas><button class="icon" id="exit-view" data-action="view-mode" title="Exit board-only view"><span data-icon="eye-off"></span> Exit view</button><button class="icon" type="button" id="view-settings" data-action="view-settings" title="View Mode settings" data-icon="settings"></button><div id="empty"></div>
+  <div id="board" aria-label="Interactive board" tabindex="0"><div id="world"><svg id="lines" xmlns="http://www.w3.org/2000/svg"><g id="relation-layer"></g><g id="draft-layer"></g><g id="joint-layer"></g></svg><div id="cards"></div><div id="wire-layer"></div><div id="stroke-layer"></div></div><svg id="layout-guides" aria-hidden="true" hidden></svg><svg id="object-guides" aria-hidden="true"></svg><canvas id="laser" aria-hidden="true"></canvas><button class="icon" id="exit-view" data-action="view-mode" title="Exit board-only view"><span data-icon="eye-off"></span> Exit view</button><button class="icon" type="button" id="view-settings" data-action="view-settings" title="View Mode settings" data-icon="settings"></button><div id="empty"></div>
   <div id="toolbar" aria-label="Board tools"></div><aside id="profile-legend" aria-label="Profile legend" hidden></aside>
   <div id="hint"></div><div id="canvas-island" class="floating-island" aria-label="Selection actions" hidden></div>
  <div id="crop-guide" aria-label="Crop frame" hidden><div class="crop-box"><i></i>
@@ -1545,6 +1552,7 @@ function readWireGeometry(w){
  return {routing:wireRouting(w),snapAngle:wireSnapAngle(w,w?.angle===90?90:45),angle:wireRouting(w)==='board'&&wireSnapAngle(w,w?.angle===90?90:45)===90?90:undefined};
 }
 function setWireGeometry(w,routing,step=wireSnapAngle(w)){
+ delete w.exactBends;
  Object.assign(w,readWireGeometry({routing,snapAngle:step}));
 }
 function routeSettings(shift=false,alt=false){
@@ -1809,7 +1817,7 @@ const uiHelp={
  'pin-alignment':'Align this pin or joint',
  'string-alignment':'Align the selected string and center its endpoints',
  'disconnect-string':'Remove only this string from the connection',
- 'toggle-smart-motion':'Drag to select, or tap an element and immediately drag it to move',
+ 'toggle-smart-motion':'Drag to select, or tap then drag to move an element or pan the canvas',
  'view-mode':'Show the board using its View Mode settings',
  'view-upload':'Choose an image to display in View Mode',
  'toggle-legend':'Show or hide the saved-profile legend',
@@ -2107,7 +2115,7 @@ function pasteBoardSelection(raw){
    if(!ref?.a||!ref.b||!getPort(ref.a)||!getPort(ref.b)||!Array.isArray(ref.bends))continue;
    const bends=ref.bends.filter(point=>Number.isFinite(point?.x)&&Number.isFinite(point?.y)).map(point=>({x:point.x+offset,y:point.y+offset}));
    copiedWires.push(makeWire(ref.a,ref.b,bends,{
-    ...readWireGeometry(ref),layer:clamp(Number(ref.layer)||0,-1,1),color:color(ref.color),width:clamp(Number(ref.width)||2,.5,64),
+    ...readWireGeometry(ref),...(ref.exactBends?{exactBends:true}:{}),layer:clamp(Number(ref.layer)||0,-1,1),color:color(ref.color),width:clamp(Number(ref.width)||2,.5,64),
     style:validRopeStyle(ref.style),...(ref.presentation?{presentation:readPresentation(ref.presentation)}:{}),
     label:typeof ref.label==='string'?ref.label.slice(0,200):''
    }));
@@ -2317,8 +2325,8 @@ function splitStringAt(p,hit){
   ports:[{id:'center',x:.5,y:.5,size:8,layer:'front'}]
  });
  const ref=endpoint(branch,'center');
- const tail={...wire,id:uid(),a:ref,bends:points.slice(hit.index,-1).filter(away),label:''};
- wire.b=ref;wire.bends=points.slice(1,hit.index).filter(away);
+ const tail={...wire,id:uid(),a:ref,exactBends:true,bends:points.slice(hit.index,-1).filter(away),label:''};
+ wire.b=ref;wire.bends=points.slice(1,hit.index).filter(away);wire.exactBends=true;
  p.cards.push(branch);p.wires.splice(p.wires.indexOf(wire)+1,0,tail);
  return ref;
 }
@@ -2326,6 +2334,7 @@ function splitStringAt(p,hit){
 function normalizeJoint(card){
  if(card.type==='pin'&&card.junction){card.type='joint';delete card.junction;}
  if(card.type!=='joint')return;
+ card.jointShape=readJointShape(card.jointShape);
  if(!card.ports.length)card.ports=[{id:'center',x:.5,y:.5,size:8,layer:'front'}];
  for(const p of card.ports){p.x=.5;p.y=.5;}
 }
@@ -2342,7 +2351,7 @@ function focusDirectConnections(ref){
  applyConnectionFocus();
 }
 function centeredWireBends(w,a=getPort(w.a),b=getPort(w.b),force=false){
- if(!a||!b||!w.bends.length||!force&&(wireRouting(w)!=='board'||(w.snapAngle??w.angle)!==90))return w.bends;
+ if(!a||!b||!w.bends.length||!force&&(w.exactBends||wireRouting(w)!=='board'||(w.snapAngle??w.angle)!==90))return w.bends;
  const tolerance=Math.min(active().grid.size/2,24)+1e-8;
  const fix=(point,anchor)=>{
   const x=Math.abs(point.x-anchor.x),y=Math.abs(point.y-anchor.y);
@@ -2926,11 +2935,30 @@ function connectionList(c,q,strings=joinedStrings(endpoint(c,q.id))){
    esc(name)+'</span>'+icon('arrow')+'</button>';
  }).join('')+'</div>';
 }
+const jointShapes=[['diamond','Diamond'],['circle','Circle'],['square','Square'],['rounded','Rounded square'],['hexagon','Hexagon'],['triangle','Triangle']];
+const jointPolygon={
+ diamond:[[0,-1],[1,0],[0,1],[-1,0]],
+ hexagon:[[-.5,-.87],[.5,-.87],[1,0],[.5,.87],[-.5,.87],[-1,0]],
+ triangle:[[0,-.92],[.95,.72],[-.95,.72]]
+};
+function readJointShape(shape){return jointShapes.some(([id])=>id===shape)?shape:'diamond';}
+function jointProfileValues(source={}){
+ const p=source.ports?.[0];
+ return {shape:readJointShape(source.jointShape||(p?null:source.shape)),color:color(p?.color||source.pin||source.color,'#d8d8d8'),
+  size:numberOr(p?.size??source.size,8,1,128)};
+}
+function drawJointGlyph(x,y,r,shape){
+ const polygon=jointPolygon[shape];
+ return polygon?'<polygon points="'+polygon.map(([u,v])=>(x+r*u)+','+(y+r*v)).join(' ')+'"/>':
+  shape==='circle'?'<circle cx="'+x+'" cy="'+y+'" r="'+r+'"/>':
+  '<rect x="'+(x-r)+'" y="'+(y-r)+'" width="'+r*2+'" height="'+r*2+'" rx="'+(shape==='rounded'?r*.4:0)+'"/>';
+}
 function jointMenu(c){
  const q=c.ports.find(p=>p.id===focusedPin)||c.ports[0];
  const moves=[['grid','Snap joint to grid','grid'],['y','Align row','layout'],['x','Align column','layout']];
  return section('Joint',form(field('Joint color','port.'+q.id+'.color',q.color||c.pin,'color'),
   pinSizeControl('Marker size','port.'+q.id+'.size',pinDiameter(q)))+
+  '<div class="field-caption">Marker shape</div>'+modeButtons('c.jointShape',readJointShape(c.jointShape),jointShapes)+profileButtons('joint')+
   '<div class="layout-buttons">'+small('start-string','Connect a string','network',q.id)+
   small('delete-joint','Delete joint and its connections','trash',c.id)+'</div>')+
   section('Alignment','<div class="layout-buttons">'+moves.filter(([axis])=>axis==='grid'||joinedStrings(endpoint(c,q.id)).length)
@@ -3098,6 +3126,7 @@ function profilePort(q){
 }
 function profileValues(type,source){
  source=source&&typeof source==='object'?source:{};
+ if(type==='joint')return jointProfileValues(source);
  if(type==='string')return {color:color(source.color),width:numberOr(source.width,2,.5,64),style:validRopeStyle(source.style),...readWireGeometry(source)};
  if(type==='port')return profilePort(source);
  if(type==='stroke')return {color:color(source.color),width:numberOr(source.width,3,.5,160),opacity:numberOr(source.opacity,1,.05,1)};
@@ -3149,7 +3178,8 @@ function profileEditor(p){
  const bool=(title,key)=>field(title,'ep.'+key,q[key],'checkbox');
  const opts=(title,key,list)=>choices(title,'ep.'+key,q[key],list);
  let inputs='';
- if(p.type==='string')inputs=stringColorPalette('profile-wire-color',q.color)+form(colorField('Custom color','color'),numeric('Thickness','width',.5,64,.5),ropePicker('ep.style',q.style,q.color),'<div class="field-caption">Snap reference</div>',modeButtons('ep.routing',q.routing,routingModes),numeric('Angle increment','snapAngle',0,90,1));
+ if(p.type==='joint')inputs=form(colorField('Joint color','color'),numeric('Marker size','size',1,128,.5))+modeButtons('ep.shape',q.shape,jointShapes);
+ else if(p.type==='string')inputs=stringColorPalette('profile-wire-color',q.color)+form(colorField('Custom color','color'),numeric('Thickness','width',.5,64,.5),ropePicker('ep.style',q.style,q.color),'<div class="field-caption">Snap reference</div>',modeButtons('ep.routing',q.routing,routingModes),numeric('Angle increment','snapAngle',0,90,1));
  else if(p.type==='stroke')inputs=form(colorField('Color','color'),numeric('Thickness','width',.5,160,.5),numeric('Opacity','opacity',.05,1,.05));
  else if(p.type==='port')inputs=form(colorField('Color','color'),numeric('Diameter','size',1,128,.5),opts('Layer','layer',[['front','In front'],['back','Behind element']]),
   number('Horizontal %','ep.x',q.x*100,0,100),number('Vertical %','ep.y',q.y*100,0,100));
@@ -3218,7 +3248,10 @@ function applyProfile(value){
  const target=profileSelection(p.type,port);if(!target)return;
  change(()=>{
   const values=profileValues(p.type,p.values);
-  if(['port','string','stroke'].includes(p.type))Object.assign(target,values);
+  if(p.type==='joint'){
+   target.jointShape=values.shape;
+   Object.assign(target.ports[0],{color:values.color,size:values.size});
+  }else if(['port','string','stroke'].includes(p.type))Object.assign(target,values);
   else{
    Object.assign(target,profileKeys(values,profileCardFields));
    values.ports.forEach((pin,i)=>{
@@ -3414,14 +3447,19 @@ function syncFingerprint(value){
  for(let i=0;i<value.length;i++){first=Math.imul(first^value.charCodeAt(i),16777619);second=Math.imul(second+value.charCodeAt(i),2246822519);}
  return value.length+':'+(first>>>0).toString(16)+':'+(second>>>0).toString(16);
 }
-function syncBoard(p){
+function syncBoard(p,localMedia=false){
  const alternate=item=>{
   if(!item.presentation?.image)return item;
   const {attachmentId,...image}=item.presentation.image;
   return {...item,presentation:{...item.presentation,image}};
  };
  return {
-  id:p.id,name:p.name,kind:p.kind,archived:!!p.archived,...(p.folderId?{folderId:p.folderId}:{}),grid:p.grid,cards:p.cards.map(({attachmentId,...card})=>alternate(card.images?{...card,images:card.images.map(({attachmentId,...image})=>image)}:card)),
+  id:p.id,name:p.name,kind:p.kind,archived:!!p.archived,...(p.folderId?{folderId:p.folderId}:{}),...(p.conflictOf?{conflictOf:p.conflictOf}:{}),grid:p.grid,
+  cards:p.cards.map(({attachmentId,playhead,...card})=>{
+   if(localMedia&&Number.isFinite(playhead))card.playhead=playhead;
+   if(card.images)card.images=card.images.map(({attachmentId,...image})=>image);
+   return alternate(card);
+  }),
   wires:p.wires.map(alternate),strokes:p.strokes.map(alternate),groups:p.groups,magnets:p.magnets
  };
 }
@@ -3580,16 +3618,23 @@ function applyRemoteWorkspace(remote){
   if(prev&&JSON.stringify(syncBoard(prev))===JSON.stringify(saved))return prev;
   const entity=readProject(saved,saved.name,true);
   if(isTemplate){delete entity.history;delete entity.future;}
-  else if(prev){entity.view=prev.view;entity.history=[...prev.history.slice(-23),snapshot(prev)];}
+  else if(prev){
+   entity.view=prev.view;entity.history=[...prev.history.slice(-23),snapshot(prev)];
+   const resumes=new Map(prev.cards.map(c=>[c.id,c]));
+   for(const card of entity.cards){
+    const old=resumes.get(card.id);
+    if(old?.src===card.src&&Number.isFinite(old?.playhead))card.playhead=old.playhead;
+   }
+  }
   return entity;
  }
- if(Array.isArray(remote.folders))state.folders=readFolders(remote.folders);
  if(Array.isArray(remote.archiveVaults)){
   state.archiveVaults=readArchiveVaults(remote.archiveVaults);
   for(const [id,open] of unlockedArchives)if(archiveBy(id)?.revision!==open.revision)unlockedArchives.delete(id);
  }
- const protectedIds=sealedCaseIds();
- state.projects=remote.projects.filter(p=>!protectedIds.has(p.id)).map(saved=>from(saved));
+ const catalog=visibleSyncCatalog(remote.projects,Array.isArray(remote.folders)?remote.folders:state.folders,state.archiveVaults);
+ state.folders=catalog.folders;
+ state.projects=catalog.projects.map(saved=>from(saved));
  state.templates=remote.templates.map(saved=>from(saved,true));
  if(Array.isArray(remote.profiles))state.profiles=readProfiles(remote.profiles);
  if(!openCase())state.active=firstActiveCase();
@@ -3598,40 +3643,60 @@ function applyRemoteWorkspace(remote){
  if($('settings-window').open&&$('settings-window').dataset.tab==='profiles'&&!profileDraft)renderSettingsWindow('profiles');
  if($('dialog').open&&$('dialog').querySelector('.archive-library'))archivesDialog();
 }
+function visibleSyncCatalog(projects,folders,vaults){
+ const secured=sealedCaseIds(vaults),locked=sealedFolderIds(vaults);
+ const open=projects.filter(p=>!secured.has(p.id)&&!secured.has(p.conflictOf)).map(p=>{
+  if(!locked.has(p.folderId))return p;
+  const {folderId,...copy}=p;return copy;
+ });
+ return organizeSyncCopies(open,readFolders(folders.filter(f=>!locked.has(f.id))),vaults);
+}
+function mergeBoardKey(board){
+ if(!board)return '';
+ const {folderId,conflictOf,...content}=syncBoard(readProject(board,board.name,true));
+ return JSON.stringify(content,(_,value)=>value&&typeof value==='object'&&!Array.isArray(value)?
+  Object.fromEntries(Object.keys(value).sort().map(key=>[key,value[key]])):value);
+}
 function mergeSyncWorkspace(base,local,remote){
  assertSyncWorkspace(local);assertSyncWorkspace(remote);
  let conflicts=0;
- function mergeBoards(before,here,there){
+ function mergeBoards(before,here,there,isTemplate=false){
   const index=boards=>new Map((boards||[]).map(board=>[board.id,board]));
-  const b=index(before),l=index(here),r=index(there),output=new Map();
+  const b=index(before),l=index(here),r=index(there),output=new Map(),preservedCopies=new Map();
   const ids=new Set([...r.keys(),...l.keys(),...b.keys()]);
-  const key=board=>board?JSON.stringify(syncBoard(readProject(board,board.name,true))):'';
-  function keep(board){if(board)output.set(board.id,board);}
-  function fork(board,tag){
+  function fork(board,key){
    if(!board)return;
-   const hash=syncFingerprint(key(board)).replaceAll(':','-');
-   const name=(board.name||'Project').slice(0,78)+' ('+tag+')';
-   keep({...board,id:'fork-'+hash,name});
+   const hash=syncFingerprint(board.id+':'+key).replaceAll(':','-');
+   const name=(board.name||'Project').replace(/ \((?:(?:other )?device edits|Sync copy [0-9a-f]+)\)$/,'').slice(0,76)+' (Sync copy '+hash.slice(-6)+')';
+   const copy={...board,id:'fork-'+hash,name};
+   if(!isTemplate)copy.conflictOf=board.conflictOf||board.id;
+   preservedCopies.set(copy.id,copy);
   }
   for(const id of ids){
-   const original=b.get(id),local=l.get(id),remote=r.get(id),baseKey=key(original),localKey=key(local),remoteKey=key(remote);
-   if(localKey===remoteKey){keep(local||remote);continue;}
+   const original=b.get(id),left=l.get(id),right=r.get(id);
+   const baseKey=mergeBoardKey(original),localKey=mergeBoardKey(left),remoteKey=mergeBoardKey(right);
+   const folder=left&&right?((left.folderId||'')===(original?.folderId||'')?right.folderId:
+    (right.folderId||'')===(original?.folderId||'')?left.folderId:right.folderId||left.folderId):left?.folderId||right?.folderId;
+   const keep=board=>{
+    if(board)output.set(id,(board.folderId||'')===(folder||'')?board:{...board,folderId:folder||null});
+   };
+   if(localKey===remoteKey){keep(left||right);continue;}
    if(original){
-    if(localKey===baseKey){keep(remote);continue;}
-    if(remoteKey===baseKey){keep(local);continue;}
-    keep(original);fork(local,'device edits');fork(remote,'other device edits');conflicts++;
-   }else if(local&&remote){
-    keep(remote);fork(local,'device edits');conflicts++;
-   }else keep(local||remote);
+    if(localKey===baseKey){keep(right);continue;}
+    if(remoteKey===baseKey){keep(left);continue;}
+    keep(original);fork(left,localKey);fork(right,remoteKey);conflicts++;
+   }else if(left&&right){keep(right);fork(left,localKey);conflicts++;}
+   else keep(left||right);
   }
+  for(const [id,copy] of preservedCopies)if(!output.has(id))output.set(id,copy);
   return [...output.values()];
  }
- const archiveVaults=mergeVaults(base?.archiveVaults,local.archiveVaults,remote.archiveVaults),protectedIds=sealedCaseIds(archiveVaults);
- return {conflicts,workspace:{version:1,
-  projects:mergeBoards(base?.projects,local.projects,remote.projects).filter(p=>!protectedIds.has(p.id)),
-  templates:mergeBoards(base?.templates,local.templates,remote.templates),
+ const archiveVaults=mergeVaults(base?.archiveVaults,local.archiveVaults,remote.archiveVaults);
+ const catalog=visibleSyncCatalog(mergeBoards(base?.projects,local.projects,remote.projects),mergeLibraryEntries(base?.folders,local.folders,remote.folders),archiveVaults);
+ return {conflicts,workspace:{version:1,...catalog,archiveVaults,
+  templates:mergeBoards(base?.templates,local.templates,remote.templates,true),
   profiles:mergeProfiles(base?.profiles,local.profiles,remote.profiles),
-  folders:readFolders(mergeLibraryEntries(base?.folders,local.folders,remote.folders)),archiveVaults}};
+ }};
 }
 async function runSync(manual=false){
  clearTimeout(syncTimer);
@@ -3653,26 +3718,37 @@ async function runSync(manual=false){
    if(state.sync!==session)return;
    if(syncFingerprint(syncWorkspaceJSON())!==localHash||drag||panelGesture||libraryBusy||!!lockerSession||!!inlineSession){scheduleSync(500);return;}
    assertSyncWorkspace(remote);
-   let next=remote,revision=remoteRevision;
+   let next=remote;
    if(changed&&!onlyStarter){
     const result=mergeSyncWorkspace(session.base?JSON.parse(session.base):null,JSON.parse(local),remote);
     next=result.workspace;conflicts=result.conflicts;
-    if(JSON.stringify(next)!==JSON.stringify(remote))revision=await uploadSync(endpoint,headers,head,JSON.stringify(next));
-    if(state.sync!==session)return;
-    if(syncFingerprint(syncWorkspaceJSON())!==localHash||drag||panelGesture||libraryBusy||!!lockerSession||!!inlineSession){scheduleSync(500);return;}
    }
+   const catalog=visibleSyncCatalog(next.projects,next.folders||[],next.archiveVaults||[]);
+   next={...next,...catalog};
+   const needsUpload=JSON.stringify(next)!==JSON.stringify(remote);
+   // Reconcile the remote base before awaiting an upload. Any edit made during the
+   // request then belongs to the next local revision, even when this upload wins.
    applyRemoteWorkspace(next);
-   session.remoteRevision=revision;session.base=JSON.stringify(next);pruneArchiveSyncBase();session.localHash=syncFingerprint(syncWorkspaceJSON());
+   session.remoteRevision=remoteRevision;session.base=JSON.stringify(remote);
+   const merged=syncWorkspaceJSON();
+   session.localHash=needsUpload?syncFingerprint(session.base):syncFingerprint(merged);
+   pruneArchiveSyncBase();save();
+   if(needsUpload){
+    const revision=await uploadSync(endpoint,headers,head,merged);
+    if(state.sync!==session)return;
+    session.remoteRevision=revision;session.base=merged;session.localHash=syncFingerprint(merged);
+   }
   }else if(!head||changed){
-   session.remoteRevision=await uploadSync(endpoint,headers,head,local);
-   session.localHash=localHash;session.base=local;
+   const revision=await uploadSync(endpoint,headers,head,local);
+   if(state.sync!==session)return;
+   session.remoteRevision=revision;session.localHash=localHash;session.base=local;
   }else if(!session.base){
    session.base=JSON.stringify(await collectSyncParts(endpoint,headers,head));
   }
   if(state.sync!==session)return;
-  save();
-  syncStatus(conflicts?'Preserved the original and saved separate edit copies.':'Up to date · '+new Date().toLocaleTimeString());
-  if(conflicts)toast('Concurrent edits saved as separate copies');
+  pruneArchiveSyncBase();save();
+  syncStatus(conflicts?'Preserved the original and filed simultaneous edits in Sync copies.':'Up to date · '+new Date().toLocaleTimeString());
+  if(conflicts)toast('Concurrent edits filed in Sync copies');
   if(session.localHash!==syncFingerprint(syncWorkspaceJSON()))scheduleSync();
  }catch(error){
   if(state.sync!==session)return;
@@ -4052,7 +4128,7 @@ function noteRuntimeIssue(kind,detail,source=''){
 window.addEventListener('error',e=>{if(e.message)noteRuntimeIssue('Error',e.message,e.filename);});
 window.addEventListener('unhandledrejection',e=>noteRuntimeIssue('Promise rejection',e.reason?.message||e.reason));
 function diagnosticSnapshot(){
- return {version:'8.0.0',platform:window.ThreadlineAndroid?'Android WebView':'Browser',
+ return {version:'9.0.0',platform:window.ThreadlineAndroid?'Android WebView':'Browser',
   layout:compactWorkspace()?'Compact':'Wide',viewport:{width:innerWidth,height:innerHeight},
   storage:db?'Available':'Unavailable',online:navigator.onLine,caseCount:state.projects.filter(p=>!p.archived).length,
   issueCount:recentDiagnostics.length};
@@ -4074,11 +4150,54 @@ function showDiagnostics(){
 const folderBy=id=>state.folders.find(folder=>folder.id===id);
 function readFolders(input){
  if(!Array.isArray(input))return [];
- const seen=new Set();
- return input.filter(item=>{
-  if(!safeBoardId(item?.id)||typeof item.name!=='string'||!item.name.trim()||seen.has(item.id))return false;
-  seen.add(item.id);return true;
- }).map(({id,name})=>({id,name:name.trim().slice(0,60)}));
+ const folders=new Map();
+ for(const item of input){
+  if(!safeBoardId(item?.id)||typeof item.name!=='string'||!item.name.trim()||folders.has(item.id))continue;
+  const record={id:item.id,name:item.name.trim().slice(0,60)};
+  for(const key of ['parentId','versionsFor','copiesFor'])if(safeBoardId(item[key])&&item[key]!==item.id)record[key]=item[key];
+  folders.set(item.id,record);
+ }
+ for(const folder of folders.values()){
+  const seen=new Set([folder.id]);let parent=folder.parentId;
+  if(parent&&!folders.has(parent))delete folder.parentId;
+  while(parent&&folders.has(parent)){
+   if(seen.has(parent)){delete folder.parentId;break;}
+   seen.add(parent);parent=folders.get(parent).parentId;
+  }
+ }
+ return [...folders.values()];
+}
+function lockedFolderVaults(){return state.archiveVaults.filter(v=>v.folder);}
+function sealedFolderIds(vaults=state.archiveVaults){
+ return new Set(vaults.flatMap(v=>v.folder?.ids||[]));
+}
+function organizeSyncCopies(projects,folders,vaults=[]){
+ const listed=new Map(folders.map(f=>[f.id,f])),originals=new Map(projects.filter(p=>!p.conflictOf&&!p.id.startsWith('fork-')).map(p=>[p.id,p]));
+ const locked=sealedFolderIds(vaults),groups=new Map(),placements=new Map();
+ for(const board of projects){
+  if(board.archived)continue;
+  let origin=board.conflictOf&&originals.get(board.conflictOf);
+  if(!board.conflictOf&&board.id.startsWith('fork-')){
+   const suffix=board.name.match(/^(.*) \((?:other )?device edits\)$/);
+   const matches=suffix?[...originals.values()].filter(p=>!p.archived&&p.name.slice(0,78)===suffix[1]&&
+    ((p.folderId||'')===(board.folderId||'')||listed.get(p.folderId)?.parentId===(board.folderId||undefined))):[];
+   if(matches.length===1)origin=matches[0];
+  }
+  if(!origin||origin.archived)continue;
+  const hash=syncFingerprint(origin.id).replaceAll(':','-'),rootId='versions-'+hash,copyId='copies-'+hash;
+  if(locked.has(rootId)||locked.has(copyId))continue;
+  let group=groups.get(origin.id);
+  if(!group){
+   const root=listed.get(rootId)||{id:rootId,name:origin.name.slice(0,60),versionsFor:origin.id,
+    ...(origin.folderId&&origin.folderId!==rootId&&listed.has(origin.folderId)?{parentId:origin.folderId}:{})};
+   const copies=listed.get(copyId)||{id:copyId,name:'Sync copies',parentId:rootId,copiesFor:origin.id};
+   group={root,copies};groups.set(origin.id,group);listed.set(rootId,root);listed.set(copyId,copies);
+   if(origin.folderId!==root.id)placements.set(origin.id,{...origin,folderId:root.id});
+  }
+  if(board.folderId!==group.copies.id||board.conflictOf!==origin.id)
+   placements.set(board.id,{...board,folderId:group.copies.id,conflictOf:origin.id});
+ }
+ return {projects:placements.size?projects.map(p=>placements.get(p.id)||p):projects,folders:[...listed.values()]};
 }
 function libraryChanged(){
  render();save();scheduleSync();
@@ -4095,22 +4214,33 @@ function caseHomeMarkup(){
   '<button data-action="manage-cases">'+icon('layout')+'<span>All cases</span></button>'+
   '<button data-action="archives">'+icon('lock')+'<span>Locker</span></button></div></div>';
 }
-function folderTiles(compact=false){
- return state.folders.slice(0,compact?4:state.folders.length).map(folder=>{
-  const count=state.projects.filter(p=>!p.archived&&p.folderId===folder.id).length;
+function folderItems(id){
+ return state.projects.filter(p=>!p.archived&&(p.folderId||'')===id);
+}
+function folderTiles(compact=false,parent=''){
+ const unlocked=state.folders.filter(f=>(f.parentId||'')===parent);
+ const locked=lockedFolderVaults().filter(v=>(v.folder.parentId||'')===parent);
+ const tiles=unlocked.map(folder=>{
+  const count=folderItems(folder.id).length,descendants=state.folders.some(f=>f.parentId===folder.id)||
+   lockedFolderVaults().some(v=>v.folder.parentId===folder.id);
   return '<button type="button" data-action="open-folder" data-value="'+folder.id+'">'+icon('folder')+
-   '<span>'+esc(folder.name)+'<small>'+count+' '+(count===1?'case':'cases')+'</small></span></button>';
- }).join('')+'<button type="button" data-action="'+(compact&&state.folders.length>4?'folders':'edit-folder')+'">'+
-  icon(compact&&state.folders.length>4?'folder':'plus')+'<span>'+(compact&&state.folders.length>4?'All folders':'New folder')+'</span></button>';
+   '<span>'+esc(folder.name)+'<small>'+count+' '+(count===1?'case':'cases')+(descendants?' · Subfolders':'')+'</small></span></button>';
+ }).concat(locked.map(v=>option('open-locked-folder','Locked folder','lock',v.id)));
+ const more=compact&&tiles.length>4;
+ return tiles.slice(0,compact?4:tiles.length).join('')+
+  '<button type="button" data-action="'+(more?'folders':'new-subfolder')+'" data-value="'+esc(parent)+'">'+icon(more?'folder':'plus')+
+  '<span>'+(more?'All folders':parent?'New subfolder':'New folder')+'</span></button>';
 }
 function renderCaseNavigation(){
- const p=openCase(),items=state.projects.filter(q=>!q.archived);
- const item=q=>'<button class="nav '+(q.id===p?.id?'active':'')+'" data-project="'+q.id+'">'+
+ const p=openCase(),item=q=>'<button class="nav '+(q.id===p?.id?'active':'')+'" data-project="'+q.id+'">'+
   icon(q.kind==='investigation'?'folder':schemes.find(s=>s[0]===q.kind)?.[4]||'folder')+'<span>'+esc(q.name)+'</span></button>';
- return items.filter(q=>!folderBy(q.folderId)).map(item).join('')+state.folders.map(folder=>
-  '<details class="case-folder" '+(p?.folderId===folder.id?'open':'')+'><summary>'+icon('folder')+
-  '<span>'+esc(folder.name)+'</span></summary><div>'+items.filter(q=>q.folderId===folder.id).map(item).join('')+
-  small('open-folder','Open folder','arrow',folder.id)+'</div></details>').join('');
+ const opened=new Set();
+ for(let id=p?.folderId;id&&!opened.has(id);id=folderBy(id)?.parentId)opened.add(id);
+ const locked=lockedFolderVaults(),tree=(parent,depth=0)=>depth>48?'':state.folders.filter(f=>(f.parentId||'')===parent).map(folder=>
+  '<details class="case-folder" '+(opened.has(folder.id)?'open':'')+'><summary>'+icon('folder')+'<span>'+esc(folder.name)+'</span></summary><div>'+
+  folderItems(folder.id).map(item).join('')+tree(folder.id,depth+1)+small('open-folder','Open folder','arrow',folder.id)+'</div></details>').join('')+
+  locked.filter(v=>(v.folder.parentId||'')===parent).map(v=>small('open-locked-folder','Locked folder','lock',v.id)).join('');
+ return state.projects.filter(q=>!q.archived&&!folderBy(q.folderId)).map(item).join('')+tree('');
 }
 function foldersDialog(){
  closeMobilePanel();
@@ -4118,20 +4248,28 @@ function foldersDialog(){
 }
 function folderDialog(id){
  const folder=folderBy(id);if(!folder)return;
- const items=state.projects.filter(p=>!p.archived&&p.folderId===id);
- modal(folder.name,'<div class="viewer-tools">'+option('create-in-folder','New case','plus',id)+
-  option('edit-folder','Rename','pen',id)+option('confirm-folder-remove','Remove folder','trash',id)+'</div>'+
-  '<div class="options">'+(items.map(caseRow).join('')||'<p>No cases in this folder.</p>')+'</div>');
+ const items=folderItems(id);
+ modal(folder.name,'<div class="viewer-tools">'+(folder.parentId?option('open-folder','Parent folder','undo',folder.parentId):option('folders','Folders','undo'))+
+  option('create-in-folder','New case','plus',id)+option('edit-folder','Rename','pen',id)+option('lock-folder','Lock folder','lock',id)+
+  option('confirm-folder-remove','Remove folder','trash',id)+'</div>'+
+  '<div class="options">'+(items.map(caseRow).join('')||'<p>No cases directly in this folder.</p>')+'</div>'+
+  '<div class="library-grid">'+folderTiles(false,id)+'</div>');
 }
-function editFolder(id){
+function editFolder(id,parent=''){
  const folder=folderBy(id);
- modal(folder?'Rename folder':'New folder','<form id="folder-form" data-id="'+esc(folder?.id||'')+
-  '"><label>Folder name<input name="name" class="dialog-input" required maxlength="60" value="'+esc(folder?.name||'')+
-  '"></label><div class="actions"><button type="button" data-action="folders">Back</button><button class="primary">Save folder</button></div></form>');
+ const target=folder?.parentId||parent;
+ modal(folder?'Rename folder':target?'New subfolder':'New folder','<form id="folder-form" data-id="'+esc(folder?.id||'')+
+  '" data-parent="'+esc(target)+'"><label>Folder name<input name="name" class="dialog-input" required maxlength="60" value="'+esc(folder?.name||'')+
+  '"></label><div class="actions"><button type="button" data-action="'+(target?'open-folder':'folders')+'" data-value="'+esc(target)+'">Back</button><button class="primary">Save folder</button></div></form>');
+}
+function folderPath(folder){
+ const path=[],seen=new Set();
+ while(folder&&!seen.has(folder.id)){seen.add(folder.id);path.unshift(folder.name);folder=folderBy(folder.parentId);}
+ return path.join(' / ');
 }
 function moveCaseDialog(id){
  const p=projectBy(id);if(!p||p.archived)return;
- modal('Move '+p.name,'<div class="library-grid">'+[['','No folder'],...state.folders.map(f=>[f.id,f.name])].map(([key,name])=>
+ modal('Move '+p.name,'<div class="library-grid">'+[['','No folder'],...state.folders.map(f=>[f.id,folderPath(f)])].map(([key,name])=>
   '<button data-action="move-case-to-folder" data-value="'+p.id+'|'+key+'" aria-pressed="'+((p.folderId||'')===key)+'">'+icon('folder')+
   '<span>'+esc(name)+'</span></button>').join('')+'</div>');
 }
@@ -4145,8 +4283,9 @@ document.addEventListener('submit',e=>{
  e.preventDefault();
  const name=new FormData(e.target).get('name').trim().slice(0,60);if(!name)return;
  const folder=folderBy(e.target.dataset.id);
- if(folder)folder.name=name;else state.folders.push({id:uid(),name});
- libraryChanged();foldersDialog();
+ const parent=folderBy(e.target.dataset.parent);
+ if(folder)folder.name=name;else state.folders.push({id:uid(),name,...(parent?{parentId:parent.id}:{})});
+ libraryChanged();if(parent)folderDialog(parent.id);else foldersDialog();
 });
 
 const archiveIterations=320000,unlockedArchives=new Map();
@@ -4161,7 +4300,7 @@ function archiveBase64(bytes){
 }
 function readSealed(input){
  const b64=(value,max)=>typeof value==='string'&&value.length>0&&value.length<=max&&/^[A-Za-z0-9+/]+={0,2}$/.test(value);
- return b64(input?.iv,24)&&b64(input.data,96*1024*1024)?{iv:input.iv,data:input.data}:null;
+ return b64(input?.iv,24)&&b64(input.data,384*1024*1024)?{iv:input.iv,data:input.data}:null;
 }
 function readArchiveVaults(input){
  if(!Array.isArray(input))return [];
@@ -4174,9 +4313,15 @@ function readArchiveVaults(input){
   const ids=new Set(),items=(Array.isArray(v.items)?v.items:[]).flatMap(item=>{
    const record=readSealed(item?.record),meta=readSealed(item?.meta);
    if(!safeBoardId(item?.id)||ids.has(item.id)||!record||!meta)return [];
-   ids.add(item.id);return [{id:item.id,...(safeBoardId(item.ref)?{ref:item.ref}:{}),record,meta}];
+   ids.add(item.id);return [{id:item.id,...(safeBoardId(item.ref)?{ref:item.ref}:{}),
+    ...(safeBoardId(item.conflictOf)?{conflictOf:item.conflictOf}:{}),record,meta}];
   });
-  return [{id:v.id,salt:v.salt,revision:v.revision,changed:Number(v.changed)||0,wrapped,items}];
+  const folderTree=readSealed(v.folder?.tree);
+  const folderIds=Array.isArray(v.folder?.ids)?[...new Set(v.folder.ids.filter(safeBoardId))]:[];
+  const folder=folderTree&&safeBoardId(v.folder.root)&&folderIds.includes(v.folder.root)?
+   {root:v.folder.root,ids:folderIds,tree:folderTree,...(safeBoardId(v.folder.parentId)?{parentId:v.folder.parentId}:{})}:null;
+  if(v.folder&&!folder)return [];
+  return [{id:v.id,salt:v.salt,revision:v.revision,changed:Number(v.changed)||0,wrapped,items,...(folder?{folder}:{})}];
  });
 }
 async function archiveKek(password,salt){
@@ -4211,49 +4356,54 @@ function lockArchives(){
  if(localBoardClipboard?.locker)localBoardClipboard=null;
 }
 function lockerSnapshot(p){
- return JSON.stringify({...syncBoard(p),archived:true,view:p.view});
+ return JSON.stringify({...syncBoard(p,true),archived:true,view:p.view});
 }
 const lockerScope=(v,item)=>'ctd-archive-case:'+v.id+':'+(item.ref||item.id);
 async function encryptArchivedCase(v,key,p){
- return sealLockerSnapshot(v,key,p.id,p.name,lockerSnapshot(p));
+ return sealLockerSnapshot(v,key,p.id,p.name,lockerSnapshot(p),p.folderId,p.conflictOf);
 }
-async function sealLockerSnapshot(v,key,id,name,json){
+async function sealLockerSnapshot(v,key,id,name,json,folderId,conflictOf){
  const scope=lockerScope(v,{id}),encoder=new TextEncoder();
  const payload=typeof CompressionStream==='function'?'z'+await compressSync(json):'j'+json;
  const record=await archiveSeal(key,encoder.encode(payload),scope);
- const meta=await archiveSeal(key,encoder.encode(name),scope+':title');
- return {id,record,meta};
+ const title=v.folder?JSON.stringify({name,folderId:folderId||v.folder.root}):name;
+ const meta=await archiveSeal(key,encoder.encode(title),scope+':title');
+ return {id,record,meta,...(safeBoardId(conflictOf)?{conflictOf}:{})};
 }
 async function decryptArchivedCase(v,key,item){
  const bytes=await archiveUnseal(key,item.record,lockerScope(v,item)),payload=new TextDecoder().decode(bytes);
  const saved=payload[0]==='z'?await decompressSync(payload.slice(1)):JSON.parse(payload.slice(1));
  if(saved.id!==(item.ref||item.id))throw Error('Locker case mismatch');
- const result=readProject(saved,saved.name,true);result.id=item.id;return result;
+ const result=readProject(saved,saved.name,true);result.id=item.id;
+ if(item.conflictOf||item.ref)result.conflictOf=item.conflictOf||item.ref;
+ return result;
 }
 function lockerModal(title,body){
  modal(title,body,false,'locker');
 }
+function lockerContentKey(p){
+ return JSON.stringify({...syncBoard(p),archived:true});
+}
 function queueLockerWrite(){
  const session=lockerSession;if(!session)return;
  clearTimeout(viewTimer);viewTimer=null;
- const snapshot=lockerSnapshot(session.board);
- if(snapshot===session.persisted&&!session.work){
-  saveWorkspace();return;
+ const signature=lockerContentKey(session.board);
+ if(signature===session.persisted&&!session.work){saveWorkspace();return;}
+ if(signature!==session.requested){
+  session.requested=signature;session.requestedSnapshot=lockerSnapshot(session.board);session.requestedName=session.board.name;
  }
- if(snapshot!==session.requested){session.requested=snapshot;session.requestedName=session.board.name;}
  if(session.work)return session.work;
  session.failed=false;
  session.work=(async()=>{
   try{
    while(session.persisted!==session.requested){
-    const json=session.requested,name=session.requestedName,v=archiveBy(session.id);
+    const version=session.requested,json=session.requestedSnapshot,name=session.requestedName,v=archiveBy(session.id);
     if(!v||v.revision!==session.revision)throw Error('Locker changed on another device');
-    const item=await sealLockerSnapshot(v,session.key,session.board.id,name,json);
+    const item=await sealLockerSnapshot(v,session.key,session.board.id,name,json,session.board.folderId,session.board.conflictOf);
     if(archiveBy(session.id)!==v)throw Error('Locker changed while saving');
     v.items=[...v.items.filter(entry=>entry.id!==item.id),item];
     if(!await flushStorage())throw Error('Local storage did not confirm the save');
-    session.persisted=json;
-    scheduleSync();
+    session.persisted=version;scheduleSync();
    }
   }catch{
    session.failed=true;toast('Could not save the Locker case. Your edits are still open.');
@@ -4272,9 +4422,9 @@ async function openLockerCase(value){
  finally{libraryBusy=false;}
 }
 function enterLockerCase(v,key,board){
- const saved=lockerSnapshot(board);
+ const saved=lockerContentKey(board);
  switchProject(null);board.archived=true;
- lockerSession={board,id:v.id,revision:v.revision,key,persisted:saved,requested:saved,requestedName:board.name,work:null,failed:false,leaving:null};
+ lockerSession={board,id:v.id,revision:v.revision,key,persisted:saved,requested:saved,requestedSnapshot:lockerSnapshot(board),requestedName:board.name,work:null,failed:false,leaving:null};
  closeDialog();closeMobilePanel();render();
 }
 function leaveLocker(after=null){
@@ -4293,10 +4443,10 @@ function leaveLocker(after=null){
  })();
  return session.leaving;
 }
-function newLockerCase(id){
- const v=archiveBy(id),key=v&&unlockedKey(v);
+function newLockerCase(value){
+ const [id,folder]=value.split('|'),v=archiveBy(id),key=v&&unlockedKey(v);
  if(!key)return;
- lockerModal('New Locker case','<form id="locker-new-form" data-vault="'+esc(id)+'"><label>Case name<input class="dialog-input" name="name" required maxlength="100"></label>'+
+ lockerModal('New Locker case','<form id="locker-new-form" data-vault="'+esc(id)+'" data-folder="'+esc(folder||'')+'"><label>Case name<input class="dialog-input" name="name" required maxlength="100"></label>'+
   '<div class="actions"><button type="button" data-action="archives">Back</button><button class="primary">Create and open</button></div></form>');
 }
 async function createLockerCase(form){
@@ -4305,7 +4455,9 @@ async function createLockerCase(form){
  if(!key||!name)return;
  libraryBusy=true;const button=form.querySelector('.primary');button.disabled=true;
  try{
-  const p=project('blank',name),item=await encryptArchivedCase(vault,key,p);
+  const p=project('blank',name);
+  if(vault.folder)p.folderId=vault.folder.ids.includes(form.dataset.folder)?form.dataset.folder:vault.folder.root;
+  const item=await encryptArchivedCase(vault,key,p);
   if(!form.isConnected||archiveBy(vault.id)!==vault||unlockedKey(vault)!==key)return;
   vault.items.push(item);
   if(!await flushStorage()){vault.items=vault.items.filter(q=>q!==item);return;}
@@ -4314,8 +4466,9 @@ async function createLockerCase(form){
  finally{libraryBusy=false;if(button.isConnected)button.disabled=false;}
 }
 function archiveSettings(){
- return section('Locker password',state.archiveVaults.length?
-  state.archiveVaults.map((vault,index)=>small('archive-password','Change password'+(state.archiveVaults.length>1?' · Locker '+(index+1):''),'lock',vault.id)).join('')+
+ const lockers=state.archiveVaults.filter(v=>!v.folder);
+ return section('Locker password',lockers.length?
+  lockers.map((vault,index)=>small('archive-password','Change password'+(lockers.length>1?' · Locker '+(index+1):''),'lock',vault.id)).join('')+
   '' : '<p>Set a password to encrypt archived boards on this device and on sync.</p>'+small('archive-password','Set Locker password','lock'))+
   section('Case library',small('folders','Manage folders','folder')+small('archives','Open Locker','archive'));
 }
@@ -4325,15 +4478,15 @@ function archivePasswordDialog(id=''){
  const vault=archiveBy(id);
  if($('settings-window').open)$('settings-window').close();
  const field=(name,label,autocomplete)=>'<label>'+label+'<input class="dialog-input" name="'+name+'" type="password" required autocomplete="'+autocomplete+'"></label>';
- lockerModal(vault?'Change Locker password':'Set Locker password','<form id="archive-password-form" class="archive-form" data-vault="'+esc(id)+'">'+
+ lockerModal(vault?.folder?'Change folder password':vault?'Change Locker password':'Set Locker password','<form id="archive-password-form" class="archive-form" data-vault="'+esc(id)+'">'+
   (vault?field('current','Current password','current-password'):'')+field('password','New password','new-password')+
   field('confirm','Confirm new password','new-password')+'<p class="archive-error" aria-live="polite"></p>'+
   '<div class="actions"><button type="button" data-action="close">Cancel</button><button class="primary">Save password</button></div></form>');
 }
 function archiveUnlockDialog(id,caseId=''){
  const vault=archiveBy(id);if(!vault||!archiveAvailable())return;
- lockerModal('Unlock Locker','<form id="archive-unlock-form" class="archive-form" data-vault="'+esc(id)+'" data-case="'+esc(caseId)+'">'+
-  '<label>Locker password<input class="dialog-input" type="password" name="password" autocomplete="current-password" required></label>'+
+ lockerModal(vault.folder?'Unlock folder':'Unlock Locker','<form id="archive-unlock-form" class="archive-form" data-vault="'+esc(id)+'" data-case="'+esc(caseId)+'">'+
+  '<label>Password<input class="dialog-input" type="password" name="password" autocomplete="current-password" required></label>'+
   '<p class="archive-error" aria-live="polite"></p><div class="actions"><button type="button" data-action="archives">Back</button>'+
   '<button class="primary">Unlock</button></div></form>');
 }
@@ -4353,21 +4506,23 @@ async function submitArchiveForm(form){
    if(!form.isConnected||archiveBy(vault.id)?.revision!==vault.revision)return;
    unlockedArchives.set(vault.id,{revision:vault.revision,key});
    if(form.dataset.case){libraryBusy=false;await archiveCase(form.dataset.case);return;}
-   await archivesDialog();
+   if(vault.folder)await lockedFolderDialog(vault.id);else await archivesDialog();
   }else{
    const id=vault?.id||uid(),key=vault?await archiveUnlock(vault,values.get('current')):
     await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
    const config=await archiveWrap(id,key,password),legacy=vault?[]:state.projects.filter(p=>p.archived),items=[];
    for(const p of legacy)items.push(await encryptArchivedCase({id},key,p));
    if(!form.isConnected||vault&&archiveBy(id)?.revision!==vault.revision)return;
-   const updated={id,...config,items:vault?.items||items};
+   const updated={id,...config,items:vault?.items||items,...(vault?.folder?{folder:vault.folder}:{})};
    state.archiveVaults=[...state.archiveVaults.filter(v=>v.id!==id),updated];
    if(legacy.length){state.projects=state.projects.filter(p=>!legacy.includes(p));if(!openCase())state.active=firstActiveCase();}
    unlockedArchives.set(id,{revision:updated.revision,key});
-   pruneArchiveSyncBase();libraryChanged();closeDialog();showSettings('archives');toast(vault?'Locker password changed':'Locker password saved');
+   pruneArchiveSyncBase();libraryChanged();
+   if(updated.folder){await lockedFolderDialog(id);toast('Folder password changed');}
+   else{closeDialog();showSettings('archives');toast(vault?'Locker password changed':'Locker password saved');}
   }
  }catch{
-  if(form.isConnected)archiveError(form,unlock?'That password did not unlock the Locker.':vault?'Check the current password and try again.':'Could not create the encrypted Locker.');
+  if(form.isConnected)archiveError(form,unlock?'That password did not unlock this '+(vault?.folder?'folder.':'Locker.'):vault?'Check the current password and try again.':'Could not create the encrypted Locker.');
  }finally{libraryBusy=false;if(button.isConnected)button.disabled=false;}
 }
 document.addEventListener('submit',e=>{
@@ -4384,18 +4539,12 @@ async function archivesDialog(){
  const generation=++archiveMenuEpoch;
  lockerModal('Locker','<div class="archive-library"><p>Checking the Locker…</p></div>');
  const area=$('dialog').querySelector('.archive-library');
- const vaults=state.archiveVaults;
+ const vaults=state.archiveVaults.filter(v=>!v.folder);
  const rows=await Promise.all(vaults.map(async(v,index)=>{
   const key=unlockedKey(v),label=vaults.length===1?'Password-protected Locker':'Locker '+(index+1);
   if(!key)return section(label,'<p>'+v.items.length+' '+(v.items.length===1?'case':'cases')+' locked</p>'+small('unlock-archives','Unlock','lock',v.id));
-  const contents=await Promise.all(v.items.map(async item=>{
-   let name='Archived case';
-   try{name=new TextDecoder().decode(await archiveUnseal(key,item.meta,lockerScope(v,item)+':title'));}catch{}
-   const value=v.id+'|'+item.id;
-   return '<div class="archive-row">'+icon('folder')+'<strong>'+esc(name)+(item.ref?' <small>Device copy</small>':'')+'</strong>'+
-    small('open-locker-case','Open','arrow',value)+small('manage-encrypted','More','more',value)+'</div>';
-  }));
-  return section(label,small('new-locker-case','New Locker case','plus',v.id)+(contents.join('')||'<p>No cases in this Locker.</p>'));
+  const contents=await readLockerRows(v,key);
+  return section(label,small('new-locker-case','New Locker case','plus',v.id)+(lockerVersionRows(v,contents)||'<p>No cases in this Locker.</p>'));
  }));
  if(generation!==archiveMenuEpoch||!area.isConnected||!$('dialog').open)return;
  const legacy=state.projects.filter(p=>p.archived);
@@ -4408,10 +4557,10 @@ async function archivesDialog(){
 async function archiveCase(id){
  const p=projectBy(id);if(!p||libraryBusy)return;
  if(p.archived){
-  if(state.archiveVaults.length&&!state.archiveVaults.some(unlockedKey)){archivesDialog();return;}
+  if(state.archiveVaults.some(v=>!v.folder)&&!state.archiveVaults.some(v=>!v.folder&&unlockedKey(v))){archivesDialog();return;}
   p.archived=false;libraryChanged();await archivesDialog();return;
  }
- const v=state.archiveVaults.find(unlockedKey)||state.archiveVaults[0];
+ const lockers=state.archiveVaults.filter(v=>!v.folder),v=lockers.find(unlockedKey)||lockers[0];
  if(!v){
   p.archived=true;
   if(state.active===p.id)switchProject(firstActiveCase());else libraryChanged();
@@ -4441,6 +4590,7 @@ async function accessEncrypted(value,exportOnly=false){
   if(!unlockedKey(v)||archiveBy(id)!==v)return;
   if(exportOnly){await exportJson(p);return;}
   p.archived=false;
+  if(v.folder)p.folderId=folderBy(v.folder.parentId)?.id||null;
   if(projectBy(p.id))p.id=uid();
   v.items=v.items.filter(entry=>entry!==item);
   state.projects.push(p);closeDialog();switchProject(p.id);toast('Case restored');
@@ -4452,10 +4602,11 @@ function encryptedSelection(value){
  return item&&key?{v,item,key}:null;
 }
 function manageEncrypted(value){
- if(!encryptedSelection(value))return;
- lockerModal('Locker case','<div class="options">'+option('open-locker-case','Open in Locker','lock',value)+option('restore-encrypted','Restore to cases','undo',value)+
+ const pick=encryptedSelection(value);if(!pick)return;
+ const folder=pick.v.folder;
+ lockerModal(folder?'Locked case':'Locker case','<div class="options">'+option('open-locker-case','Open in Locker','lock',value)+option('restore-encrypted','Restore to cases','undo',value)+
   option('export-encrypted','Export case JSON','download',value)+option('rename-encrypted','Rename','pen',value)+
-  option('delete-encrypted','Delete','trash',value)+option('archives','Back to Locker','archive')+'</div>');
+  option('delete-encrypted','Delete','trash',value)+(folder?option('locked-subfolder','Back to folder','folder',pick.v.id):option('archives','Back to Locker','archive'))+'</div>');
 }
 function manageLegacyArchive(id){
  const p=projectBy(id);
@@ -4467,7 +4618,7 @@ async function renameEncryptedDialog(value){
  const pick=encryptedSelection(value);if(!pick)return;
  const {v,item,key}=pick;
  try{
-  const name=new TextDecoder().decode(await archiveUnseal(key,item.meta,lockerScope(v,item)+':title'));
+  const {name}=await readLockerMeta(v,key,item);
   if(!encryptedSelection(value))return;
   lockerModal('Rename Locker case','<form id="archive-rename-form" data-record="'+esc(value)+'">'+
    '<label>Case name<input name="name" class="dialog-input" required maxlength="100" value="'+esc(name)+'"></label>'+
@@ -4485,7 +4636,7 @@ async function renameArchivedCase(form){
   const updated=await encryptArchivedCase(v,key,p);
   if(!form.isConnected||archiveBy(v.id)!==v||encryptedSelection(value)?.item!==item)return;
   v.items=v.items.map(entry=>entry===item?updated:entry);
-  libraryChanged();await archivesDialog();
+  libraryChanged();if(v.folder)await lockedFolderDialog(v.id+'|'+(p.folderId||v.folder.root));else await archivesDialog();
  }catch{if(form.isConnected)archiveError(form,'Could not save the case name.');}
  finally{libraryBusy=false;}
 }
@@ -4501,15 +4652,24 @@ function mergeLibraryEntries(base,local,remote){
  return out;
 }
 function mergeLockerItems(base,local,remote){
- const prior=new Map((base||[]).map(item=>[item.id,item])),right=new Map(remote.map(item=>[item.id,item]));
- const primary=mergeLibraryEntries(base,local,remote),ids=new Set(primary.map(item=>item.id));
- for(const item of local){
-  const other=right.get(item.id),before=prior.get(item.id);
-  if(!other||item.record.data===other.record.data||item.record.data===before?.record.data||other.record.data===before?.record.data)continue;
-  const id='locker-copy-'+syncFingerprint(item.record.data).replaceAll(':','-');
-  if(!ids.has(id)){primary.push({...item,id,ref:item.ref||item.id});ids.add(id);}
+ const index=items=>new Map((items||[]).map(item=>[item.id,item]));
+ const original=index(base),left=index(local),right=index(remote),copies=new Map();
+ const primary=mergeLibraryEntries(base,local,remote);
+ const byId=index(primary);
+ const version=item=>item?.record.data||'';
+ for(const [id,here] of left){
+  const there=right.get(id),before=original.get(id);
+  const a=version(here),b=version(there),prior=version(before);
+  if(!there||a===b||a===prior||b===prior)continue;
+  const lineage=here.conflictOf||here.ref||id;
+  if(before)byId.set(id,before);
+  for(const item of before?[here,there]:[here]){
+   const cloneId='locker-copy-'+syncFingerprint(id+':'+item.record.data).replaceAll(':','-');
+   copies.set(cloneId,{...item,id:cloneId,ref:item.ref||item.id,conflictOf:lineage});
+  }
  }
- return primary;
+ for(const [id,item] of copies)if(!byId.has(id))byId.set(id,item);
+ return [...byId.values()];
 }
 function mergeVaults(base,local,remote){
  if(!Array.isArray(remote))return readArchiveVaults(local);
@@ -4520,7 +4680,9 @@ function mergeVaults(base,local,remote){
   const common=base?.find(v=>v.id===id);
   const config=left.revision===common?.revision?right:right.revision===common?.revision?left:
    left.changed>right.changed||left.changed===right.changed&&left.revision>right.revision?left:right;
-  return {...config,items:mergeLockerItems(common?.items,left.items,right.items)};
+  const folder=left.folder&&right.folder?mergeLibraryEntries(
+   common?.folder?[{id,...common.folder}]:[],[{id,...left.folder}],[{id,...right.folder}])[0]:left.folder||right.folder;
+  return {...config,...(folder?{folder}:{}),items:mergeLockerItems(common?.items,left.items,right.items)};
  }));
 }
 function sealedCaseIds(vaults=state.archiveVaults){
@@ -4530,19 +4692,29 @@ function pruneArchiveSyncBase(){
  if(!state.sync?.base)return;
  try{
   const base=JSON.parse(state.sync.base),sealed=sealedCaseIds();
-  const projects=base.projects.filter(p=>!sealed.has(p.id));
-  if(projects.length!==base.projects.length)state.sync.base=JSON.stringify({...base,projects});
+  const locked=sealedFolderIds(),projects=base.projects.filter(p=>!sealed.has(p.id));
+  const folders=(base.folders||[]).filter(f=>!locked.has(f.id));
+  if(projects.length!==base.projects.length||folders.length!==(base.folders||[]).length)
+   state.sync.base=JSON.stringify({...base,projects,folders});
  }catch{}
 }
 const libraryActions={
  home:()=>{closeDialog();switchProject(null);},folders:foldersDialog,archives:archivesDialog,
- 'edit-folder':editFolder,'open-folder':folderDialog,'move-case-folder':moveCaseDialog,'move-case-to-folder':assignFolder,
+ 'lock-folder':lockFolderDialog,'open-locked-folder':openLockedFolder,'locked-subfolder':lockedFolderDialog,
+ 'close-locked-folder':()=>{lockArchives();foldersDialog();},
+ 'edit-folder':editFolder,'new-subfolder':parent=>editFolder('',parent),'open-folder':folderDialog,'move-case-folder':moveCaseDialog,'move-case-to-folder':assignFolder,
  'create-in-folder':id=>{if(folderBy(id)){createDialog('blank');$('create-form').dataset.folder=id;}},
  'confirm-folder-remove':id=>{
-  const f=folderBy(id);if(f)modal('Remove folder','<p>'+esc(f.name)+' will be removed. Its cases move to All cases.</p>'+
+  const f=folderBy(id);if(f)modal('Remove folder','<p>'+esc(f.name)+' will be removed. Its cases and subfolders move to the parent level.</p>'+
    '<div class="actions">'+option('open-folder','Cancel','close',id)+option('remove-folder','Remove folder','trash',id)+'</div>');
  },
- 'remove-folder':id=>{state.folders=state.folders.filter(f=>f.id!==id);state.projects.forEach(p=>{if(p.folderId===id)p.folderId=null;});libraryChanged();foldersDialog();},
+ 'remove-folder':id=>{
+  const folder=folderBy(id);if(!folder)return;
+  state.folders=state.folders.filter(f=>f.id!==id).map(f=>f.parentId===id?{...f,parentId:folder.parentId}:f);
+  for(const p of state.projects)if(p.folderId===id)p.folderId=folder.parentId||null;
+  for(const v of state.archiveVaults)if(v.folder?.parentId===id)v.folder.parentId=folder.parentId;
+  libraryChanged();if(folder.parentId)folderDialog(folder.parentId);else foldersDialog();
+ },
  'leave-locker':()=>leaveLocker(),'open-locker-case':openLockerCase,'new-locker-case':newLockerCase,
  'archive-case':archiveCase,'archive-password':archivePasswordDialog,'unlock-archives':archiveUnlockDialog,
  'lock-archives':()=>{lockArchives();if($('dialog').open)archivesDialog();else toast('Locker locked');},
@@ -4553,10 +4725,129 @@ const libraryActions={
  },
  'confirm-encrypted-delete':value=>{
   const pick=encryptedSelection(value);if(!pick||libraryBusy)return;
-  pick.v.items=pick.v.items.filter(item=>item!==pick.item);libraryChanged();archivesDialog();
+  pick.v.items=pick.v.items.filter(item=>item!==pick.item);libraryChanged();if(pick.v.folder)lockedFolderDialog(pick.v.id);else archivesDialog();
  },
  'restore-encrypted':value=>accessEncrypted(value),'export-encrypted':value=>accessEncrypted(value,true)
 };
+
+function folderBranch(root){
+ const ids=new Set([root]);
+ for(let size=0;size!==ids.size;){
+  size=ids.size;
+  for(const folder of state.folders)if(ids.has(folder.parentId))ids.add(folder.id);
+ }
+ return ids;
+}
+const folderScope=id=>'ctd-folder-tree:'+id;
+function lockFolderDialog(id){
+ const folder=folderBy(id);
+ if(!folder||libraryBusy)return;
+ if(!archiveAvailable()){toast('Folder encryption requires a browser with Web Crypto.');return;}
+ lockerModal('Lock '+folder.name,'<p>Encrypt this folder, its subfolders, and all cases inside them.</p>'+
+  '<form id="lock-folder-form" data-folder="'+esc(id)+'" class="archive-form">'+
+  '<label>Folder password<input class="dialog-input" type="password" name="password" autocomplete="new-password" required></label>'+
+  '<label>Confirm password<input class="dialog-input" type="password" name="confirm" autocomplete="new-password" required></label>'+
+  '<p class="archive-error" aria-live="polite"></p><div class="actions"><button type="button" data-action="open-folder" data-value="'+esc(id)+'">Cancel</button>'+
+  '<button class="primary" type="submit">Lock folder</button></div></form>');
+}
+async function lockFolder(form){
+ if(libraryBusy)return;
+ const root=folderBy(form.dataset.folder),data=new FormData(form),password=data.get('password');
+ if(!root||!password)return;
+ if(password!==data.get('confirm')){archiveError(form,'The passwords need to match.');return;}
+ const ids=folderBranch(root.id),folders=state.folders.filter(f=>ids.has(f.id)),cases=state.projects.filter(p=>ids.has(p.folderId));
+ const button=form.querySelector('.primary');button.disabled=true;libraryBusy=true;
+ try{
+  const id=uid(),key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+  const config=await archiveWrap(id,key,password);
+  const tree=await archiveSeal(key,new TextEncoder().encode(JSON.stringify(folders)),folderScope(id));
+  const vault={id,...config,folder:{root:root.id,parentId:root.parentId,ids:[...ids],tree},items:[]};
+  for(const board of cases)vault.items.push(await encryptArchivedCase(vault,key,board));
+  if(!form.isConnected||folderBy(root.id)!==root)return;
+  const previous={folders:state.folders,projects:state.projects,active:state.active,archiveVaults:state.archiveVaults};
+  const previousBase=state.sync?.base;
+  state.folders=state.folders.filter(f=>!ids.has(f.id));
+  state.projects=state.projects.filter(p=>!ids.has(p.folderId));
+  state.archiveVaults=[...state.archiveVaults,vault];
+  const closing=cases.some(p=>p.id===state.active);
+  if(closing)state.active=null;
+  pruneArchiveSyncBase();
+  if(!await flushStorage()){
+   Object.assign(state,previous);if(state.sync)state.sync.base=previousBase;
+   archiveError(form,'Local storage could not save this folder. Your cases are still available.');return;
+  }
+  lockArchives();
+  if(closing)switchProject(null);else libraryChanged();
+  if(root.parentId)folderDialog(root.parentId);else foldersDialog();
+  toast('Folder locked');
+ }catch{if(form.isConnected)archiveError(form,'Could not lock this folder. Try again.');}
+ finally{libraryBusy=false;if(button.isConnected)button.disabled=false;}
+}
+document.addEventListener('submit',e=>{
+ if(e.target.id==='lock-folder-form'){e.preventDefault();lockFolder(e.target);}
+});
+async function readLockerMeta(v,key,item){
+ const name=new TextDecoder().decode(await archiveUnseal(key,item.meta,lockerScope(v,item)+':title'));
+ if(!v.folder)return {name};
+ const meta=JSON.parse(name);
+ return {name:typeof meta.name==='string'?meta.name:'Case',folderId:v.folder.ids.includes(meta.folderId)?meta.folderId:v.folder.root};
+}
+async function readLockerRows(v,key){
+ return Promise.all(v.items.map(async item=>{
+  try{return {item,...await readLockerMeta(v,key,item)};}
+  catch{return {item,name:'Locked case',folderId:v.folder?.root};}
+ }));
+}
+function lockerVersionRows(v,rows){
+ const originals=new Map(rows.filter(({item})=>!item.conflictOf&&!item.ref).map(row=>[row.item.id,row]));
+ const copies=new Map();
+ for(const row of rows){
+  const target=row.item.conflictOf||row.item.ref;
+  if(originals.has(target)){
+   if(!copies.has(target))copies.set(target,[]);
+   copies.get(target).push(row);
+  }
+ }
+ const rowMarkup=({item,name})=>{
+  const value=v.id+'|'+item.id,copy=item.conflictOf||item.ref;
+  return '<div class="archive-row">'+icon('folder')+'<strong>'+esc(name)+(copy?' <small>Sync copy</small>':'')+'</strong>'+
+   small('open-locker-case','Open','arrow',value)+small('manage-encrypted','More','more',value)+'</div>';
+ };
+ return rows.filter(row=>!originals.has(row.item.conflictOf||row.item.ref)).map(row=>{
+  const children=copies.get(row.item.id);
+  return children?.length?'<details class="case-folder"><summary>'+icon('folder')+'<span>'+esc(row.name)+'</span></summary><div>'+
+   rowMarkup(row)+'<details class="case-folder"><summary>'+icon('folder')+'<span>Sync copies</span></summary><div>'+
+   children.map(rowMarkup).join('')+'</div></details></div></details>':rowMarkup(row);
+ }).join('');
+}
+function openLockedFolder(id){
+ const vault=archiveBy(id);
+ if(!vault?.folder)return;
+ if(unlockedKey(vault))lockedFolderDialog(id);else archiveUnlockDialog(id);
+}
+let lockedFolderEpoch=0;
+async function lockedFolderDialog(value){
+ const [id,folderId]=value.split('|'),v=archiveBy(id),key=v&&unlockedKey(v);
+ if(!v?.folder||!key)return;
+ const request=++lockedFolderEpoch;
+ lockerModal('Locked folder','<div class="locked-folder-content"><p>Opening folder…</p></div>');
+ const area=$('dialog').querySelector('.locked-folder-content');
+ try{
+  const [bytes,rows]=await Promise.all([archiveUnseal(key,v.folder.tree,folderScope(v.id)),readLockerRows(v,key)]);
+  if(request!==lockedFolderEpoch||!area.isConnected||unlockedKey(v)!==key)return;
+  const folders=readFolders(JSON.parse(new TextDecoder().decode(bytes))),folder=folders.find(f=>f.id===(folderId||v.folder.root));
+  if(!folder)throw Error('Missing locked subfolder');
+  $('dialog').querySelector('h2').textContent=folder.name;
+  const subfolders=folders.filter(f=>f.parentId===folder.id).map(f=>option('locked-subfolder',f.name,'folder',v.id+'|'+f.id)).join('');
+  const protectedChildren=state.archiveVaults.filter(child=>child.folder?.parentId===folder.id)
+   .map(child=>option('open-locked-folder','Locked subfolder','lock',child.id)).join('');
+  area.innerHTML='<div class="viewer-tools">'+(folder.parentId?option('locked-subfolder','Parent folder','undo',v.id+'|'+folder.parentId):'')+
+   option('new-locker-case','New case','plus',v.id+'|'+folder.id)+option('archive-password','Change password','lock',v.id)+
+   option('close-locked-folder','Lock and close','lock')+'</div>'+
+   '<div class="library-grid">'+subfolders+protectedChildren+'</div>'+
+   '<div class="options">'+(lockerVersionRows(v,rows.filter(row=>(folders.find(f=>f.copiesFor&&(row.item.conflictOf||row.item.ref)===f.copiesFor)?.id||row.folderId)===folder.id))||'<p>No cases directly in this folder.</p>')+'</div>';
+ }catch{if(area.isConnected)area.textContent='Could not read this folder.';}
+}
 
 </script><script>
 'use strict';
@@ -5464,6 +5755,7 @@ function saveProfileSlot(id,raw){
 }
 function profileTargetKind(){
  const id=[...selected][0],card=cardBy(id);
+ if(card?.type==='joint')return 'joint';
  if(card?.ports.some(pin=>pin.id===focusedPin))return 'port';
  return card?.type||(wireBy(id)?'string':strokeBy(id)?'stroke':'');
 }
@@ -5487,7 +5779,7 @@ function renderProfileLegend(){
  for(const kind of new Set(state.profiles.map(p=>p.type)))for(const [key,p] of profileSlots(kind))slots.set(p.id,key);
  const rows=state.profiles.map(p=>{
   const kind=profileTypeName(p.type),ink=color(p.values.color||p.values.fill),slot=slots.get(p.id);
-  const tip=kind+(p.values.w?' · '+p.values.w+' × '+p.values.h:p.values.width?' · '+p.values.width+' thick':'')+(slot?' · Key '+slot:'');
+  const tip=kind+(p.values.w?' · '+p.values.w+' × '+p.values.h:p.values.width?' · '+p.values.width+' thick':p.values.size?' · '+p.values.size+' px':'')+(slot?' · Key '+slot:'');
   return '<button class="legend-entry" type="button" data-action="legend-apply" data-value="'+esc(p.id)+'" data-tooltip="'+esc(tip)+'"'+
    (p.type===type?' data-matches':'')+'><i style="--legend-ink:'+ink+'"></i><span><strong>'+esc(p.name)+'</strong><small>'+esc(kind)+'</small></span>'+
    (slot?'<kbd>'+slot+'</kbd>':'')+'</button>';
@@ -5828,6 +6120,7 @@ function takeMotionArm(id){
 }
 function toggleSmartMotion(){
  state.prefs.smartMotion=!state.prefs.smartMotion;
+ if(state.prefs.smartMotion&&tool==='hand'&&!boardOnly)tool='select';
  clearMotionArm();save();render();toast(state.prefs.smartMotion?'Smart Motion on':'Smart Motion off');
 }
 
@@ -6252,8 +6545,18 @@ function drawDraft(){
 function graphicShell(depth,content){
  return '<svg class="board-graphic" width="1" height="1" style="z-index:'+depth+'">'+content+'</svg>';
 }
+function drawJoints(){
+ const p=active(),index=new Map(p.cards.map(c=>[c.id,c]));
+ $('joint-layer').innerHTML=p.cards.filter(c=>c.type==='joint').map(c=>{
+  const port=c.ports[0],mode=viewDisplay(c,'viewJoints');
+  if(!port||mode!=='original')return '';
+  const {x,y}=getPort(endpoint(c,port.id),index),r=pinDiameter(port)/2;
+  return '<g data-joint-marker="'+c.id+'" class="joint-marker'+(selected.has(c.id)?' joint-selected':'')+
+   '" fill="'+color(port.color||c.pin)+'">'+drawJointGlyph(x,y,r,readJointShape(c.jointShape))+'</g>';
+ }).join('');
+}
 function drawLines(){
- drawWires();
+ drawWires();drawJoints();
  const depth=canvasDepth();
  $('stroke-layer').innerHTML=active().strokes.filter(s=>!s.card).map(s=>viewGraphicStroke(s,depth.get(s.id))).join('');
  drawDraft();drawRelations();applyConnectionFocus();
@@ -6379,7 +6682,15 @@ function renderCards(){
  $('empty').innerHTML=!openCase()?caseHomeMarkup():!p.cards.length&&!p.strokes.length?'<strong>Start with an empty board</strong><div>Add a card, drop a file, or draw anywhere.</div><button class="primary" data-action="add-menu">'+icon('plus')+' Add to board</button>':'';
  miniDirty=true;drawLines();
 }
+let boardHint='',boardHintTimer;
+function setBoardHint(text){
+ if(text===boardHint)return;
+ boardHint=text;clearTimeout(boardHintTimer);
+ const hint=$('hint');hint.textContent=text;
+ if(text)boardHintTimer=setTimeout(()=>hint.textContent='',5000);
+}
 function updateToolStatus(){
+ document.body.classList.toggle('smart-motion',!!state.prefs.smartMotion);
  if(cropTarget&&!cropOwner())cropTarget=null;
  if(whiteboardTarget&&!whiteboardOwner())whiteboardTarget=null;
  renderCanvasEditor();renderPinPrompt();updateMobileDock();navigateView();renderSelectionIsland();renderCropGuide();renderProfileLegend();
@@ -6389,8 +6700,8 @@ function updateToolStatus(){
  $('board').classList.toggle('wiring',tool==='wire'||!!pending);
  $('board').classList.toggle('placing',placing);
  $('board').classList.toggle('panning',tool==='hand'||space);
- const msg=!openCase()?'Create or open a case':cropOwner()?'Drag the picture · Scroll or use zoom buttons':whiteboardOwner()?'Draw inside the whiteboard':pending?'Tap a pin or string to connect · tap empty space for a bend':tool==='wire'?'Tap a pin or string to start routing':pinOrigin()?(state.prefs.pinQuickConnect?'Tap another highlighted pin to connect':'Start a string from this pin'):additiveSelection&&tool==='select'?'Tap elements to add or remove them':motionArm?'Drag the tapped element now':state.prefs.smartMotion&&['select','hand'].includes(tool)?'Drag to select · Tap an element, then immediately drag it to move':state.prefs.smartPointer&&['select','hand'].includes(tool)?'Drag an element to move it · Shift-drag empty space to select':magnetMode&&tool==='select'?'Magnet on · drag a card near another edge':placing?'Click the board to place the element':isDraw?(tool==='laser'?'Press and drag to point':tool==='erase'?'Click or drag over a drawing to erase':'Draw on the board or inside an image'):'';
- $('hint').textContent=msg;
+ const msg=!openCase()?'Create or open a case':cropOwner()?'Drag the picture · Scroll or use zoom buttons':whiteboardOwner()?'Draw inside the whiteboard':pending?'Tap a pin or string to connect · tap empty space for a bend':tool==='wire'?'Tap a pin or string to start routing':pinOrigin()?(state.prefs.pinQuickConnect?'Tap another highlighted pin to connect':'Start a string from this pin'):additiveSelection&&tool==='select'?'Tap elements to add or remove them':motionArm?(motionArm.id==='@board'?'Drag now to pan the board':'Drag the tapped element now'):state.prefs.smartMotion&&['select','hand'].includes(tool)?'Drag to select · Tap then drag to move an element or pan the board':state.prefs.smartPointer&&['select','hand'].includes(tool)?'Drag an element to move it · Shift-drag empty space to select':magnetMode&&tool==='select'?'Magnet on · drag a card near another edge':placing?'Click the board to place the element':isDraw?(tool==='laser'?'Press and drag to point':tool==='erase'?'Click or drag over a drawing to erase':'Draw on the board or inside an image'):'';
+ setBoardHint(msg);
  $('status').textContent=msg|| (selected.size?selected.size+' selected':'Drag empty space to select · Space to pan');
  if(!$('toolbar').firstElementChild)$('toolbar').innerHTML=grip('toolbar')+toolList.map(([id,label,key,ico])=>id==='|'?'<hr>':'<button data-tool="'+id+'" aria-label="'+label+(key?' ('+key+')':'')+'" data-tooltip="' + esc(defaultTooltip('tool-'+id,toolDescriptions[id]||label)) + '" aria-pressed="'+(id===tool)+'" class="'+(id===tool?'active':'')+'">'+icon(ico||id)+'</button>').join('');
  $('toolbar').querySelectorAll?.('[data-tool]').forEach(b=>{const on=b.dataset.tool==='magnet'?magnetMode:b.dataset.tool===tool;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});
@@ -6493,7 +6804,7 @@ function choose(id){
  if(id==='file'){chooseFiles('auto');return;}
  if(id==='magnet'){magnetMode=!magnetMode;tool='select';updateToolStatus();feedback();return;}
  focusedPin=null;
- tool=id;
+ tool=state.prefs.smartMotion&&id==='hand'?'select':id;
  if(['pen','highlight','laser','erase','draw-line','draw-rectangle','draw-ellipse'].includes(id)){
   inspectTab='drawing';if(!compactWorkspace())state.prefs.inspector=true;
  }else inspectTab='board';
@@ -6628,7 +6939,7 @@ function setField(input,restore=false){
  if(group.startsWith('ep')){changeProfileField(group,key,axis,tail,val);if(group==='ep'&&key==='color')updateStringPalette(input);return;}
  if(group==='p'){
   if(key==='theme'){applyThemeChoice(val);if($('settings-window').open)renderSettingsWindow($('settings-window').dataset.tab);return;}
-  state.prefs[key]=val;if(key==='wireColor')updateStringPalette(input);if(key==='gifMode')playingGifs.clear();render(false);save();if(key==='volume'||key==='sound'||key==='haptics')feedback();return;
+  state.prefs[key]=val;if(key==='smartMotion'){clearMotionArm();if(val&&tool==='hand'&&!boardOnly)tool='select';}if(key==='wireColor')updateStringPalette(input);if(key==='gifMode')playingGifs.clear();render(false);save();if(key==='volume'||key==='sound'||key==='haptics')feedback();return;
  }
  const id=[...selected][0];
  const c=cardBy(id);
@@ -6838,7 +7149,7 @@ function download(blob,filename){
 const safeFilename=name=>name.replace(/[^a-z0-9_-]+/gi,'-').replace(/^-+|-+$/g,'')||'connect-the-dots-board';
 const filename=()=>safeFilename(active().name);
 async function exportJson(p,template=false){
- const exported={id:p.id,kind:p.kind,archived:!!p.archived,view:p.view,...snapshot(p)};
+ const exported={id:p.id,kind:p.kind,archived:!!p.archived,view:p.view,...(p.conflictOf?{conflictOf:p.conflictOf}:{}),...snapshot(p)};
  for(const item of [...exported.cards,...exported.wires,...exported.strokes])if(item.presentation?.image)delete item.presentation.image.attachmentId;
  await Promise.all(exported.cards.map(async c=>{
   delete c.attachmentId;
@@ -6864,6 +7175,7 @@ function readProject(input,name,preserveIds=false){
  if(preserveIds&&safeBoardId(input.id))p.id=input.id;
  p.archived=input.archived===true;
  if(safeBoardId(input.folderId))p.folderId=input.folderId;
+ if(safeBoardId(input.conflictOf)&&input.conflictOf!==p.id)p.conflictOf=input.conflictOf;
  const num=(v,f,min=-WORLD_LIMIT,max=WORLD_LIMIT)=>Number.isFinite(v)?clamp(v,min,max):f;
  const point=q=>({x:num(q?.x,0),y:num(q?.y,0)});
  const string=(v,max=10000)=>typeof v==='string'?v.slice(0,max):'';
@@ -6880,7 +7192,7 @@ function readProject(input,name,preserveIds=false){
   if(c.presentation)item.presentation=readPresentation(c.presentation);
   if(c.type==='group'&&c.foregroundFrame===true)item.foregroundFrame=true;
   if(Number.isFinite(c.stack))item.stack=c.stack;
-  if(item.type==='joint')normalizeJoint(item);
+  if(item.type==='joint'){item.jointShape=readJointShape(c.jointShape);normalizeJoint(item);}
   if(c.type==='sketch')item.brush=readBrush(c.brush);
   if(item.type==='button')item.launchMode=c.launchMode==='play'?'play':'open';
   item.links=string(c.links,12000);
@@ -6899,7 +7211,7 @@ function readProject(input,name,preserveIds=false){
  });
  const ref=r=>r&&ids.has(r.card)&&ports.get(r.card).has(r.port)?{card:ids.get(r.card),port:ports.get(r.card).get(r.port)}:null;
  p.wires=(Array.isArray(input.wires)?input.wires:[]).filter(Boolean).flatMap(w=>{
-  const a=ref(w.a),b=ref(w.b);return a&&b?[makeWire(a,b,Array.isArray(w.bends)?w.bends.map(point):[],{id:restoredId(w.id),color:color(w.color),width:num(w.width,2,.5,64),style:validRopeStyle(w.style),label:string(w.label,200),layer:num(w.layer,0,-1,1),...(w.presentation?{presentation:readPresentation(w.presentation)}:{}),...(Number.isFinite(w.stack)?{stack:w.stack}:{}),...readWireGeometry(w)})]:[];
+  const a=ref(w.a),b=ref(w.b);return a&&b?[makeWire(a,b,Array.isArray(w.bends)?w.bends.map(point):[],{id:restoredId(w.id),color:color(w.color),width:num(w.width,2,.5,64),style:validRopeStyle(w.style),label:string(w.label,200),layer:num(w.layer,0,-1,1),...(w.exactBends?{exactBends:true}:{}),...(w.presentation?{presentation:readPresentation(w.presentation)}:{}),...(Number.isFinite(w.stack)?{stack:w.stack}:{}),...readWireGeometry(w)})]:[];
  });
  p.strokes=(Array.isArray(input.strokes)?input.strokes:[]).filter(s=>s&&(!s.card||ids.has(s.card))&&Array.isArray(s.points)&&s.points.length).map(s=>({id:restoredId(s.id),...(s.presentation?{presentation:readPresentation(s.presentation)}:{}),...(Number.isFinite(s.stack)?{stack:s.stack}:{}),card:ids.get(s.card)||null,points:s.points.map(point),brush:readBrush({type:s.brush}).type,shape:['rectangle','ellipse','line'].includes(s.shape)?s.shape:'free',width:num(s.width,3,.5,s.card?4000:160),opacity:num(s.opacity,1,.05,1),color:color(s.color)}));
  const g=input.grid||{};p.grid={size:num(g.size,24,4,160),pattern:['dots','lines','ruled','crosses','checker','none'].includes(g.pattern)?g.pattern:'dots',color:g.color?color(g.color):'',background:g.background?color(g.background):'',snap:g.snap!==false,snapSize:g.snapSize===undefined?g.snap!==false:g.snapSize!==false,snapStrings:g.snapStrings!==false,opacity:num(g.opacity,.8,0,1),line:num(g.line,1,.5,8),...readGridGuides(g),...readArrangeSettings(g),...readViewFlags(g)};
@@ -7047,7 +7359,12 @@ board.addEventListener('pointerdown',e=>{
  const itemId=wire?.dataset.wire||stroke?.dataset.stroke||c?.id;
  if(!extend&&inlineSession?.node.contains(el)&&el.closest('[contenteditable]'))return;
  const motion=state.prefs.smartMotion&&['hand','select'].includes(tool)&&!space&&!boardOnly&&!pending&&!pinOrigin();
- const primed=motion&&takeMotionArm(c?.id);
+ const primed=motion&&takeMotionArm(c?.id||(!itemId?'@board':null));
+ if(primed&&!itemId&&!extend){
+  finishInlineEdit(false);e.preventDefault();
+  beginDrag('pan',e,{origin:{...active().view}});
+  return;
+ }
  if(motion&&!primed&&!el.closest('[data-resize]')){
   finishInlineEdit(false);
   beginDrag('box',e,{ids:new Set(extend?selected:[]),extend,smartMotion:true,tapItem:itemId});
@@ -7239,6 +7556,7 @@ function updatePointer(e){
   const w=wireBy(drag.wire);
   if(w){
    if(e.altKey&&wireRouting(w)==='board')setWireGeometry(w,'free');
+   delete w.exactBends;
    w.bends[drag.index]=snapWireBend(w,drag.index,point,e.shiftKey,e.altKey);updateWirePosition(w);
   }
   return;
@@ -7267,7 +7585,7 @@ function updatePointer(e){
   const moved=cardBy(first.id),deltaX=moved.x-first.x,deltaY=moved.y-first.y;
   for(const w of drag.wires)if(drag.joints.has(w.id))w.bends=drag.joints.get(w.id).map(point=>({x:point.x+deltaX,y:point.y+deltaY}));
  }
- drag.wires.forEach(w=>updateWirePosition(w,drag.index));drawRelations();positionElementMenu();
+ drag.wires.forEach(w=>updateWirePosition(w,drag.index));drawRelations();if(drag.items.some(item=>drag.index.get(item.id)?.type==='joint'))drawJoints();positionElementMenu();
  if(active().grid.guideReference==='content')renderLayoutGuides();
 }
 board.addEventListener('pointermove',e=>{
@@ -7302,6 +7620,7 @@ function endDrag(e,cancel=false){
    return;
   }
   selected=done.ids;
+  if(done.smartMotion&&!done.moved&&!done.tapItem&&!done.extend){armMotion('@board');render();return;}
   if(done.moved){
    const a=worldPoint(done.start),b=worldPoint(local(e)),left=Math.min(a.x,b.x),right=Math.max(a.x,b.x),top=Math.min(a.y,b.y),bottom=Math.max(a.y,b.y);
    const hits=new Set();
@@ -7450,11 +7769,17 @@ async function exportPng(){
    const {x,y}=getPort(endpoint(c,port.id));
    const radius=Math.max(.25,diameter/2-.5);
    ctx.beginPath();
-   if(c.type==='joint'){ctx.moveTo(x,y-radius);ctx.lineTo(x+radius,y);ctx.lineTo(x,y+radius);ctx.lineTo(x-radius,y);ctx.closePath();}
+   if(c.type==='joint'){
+    const shape=readJointShape(c.jointShape),points=jointPolygon[shape];
+    if(points){
+     points.forEach(([u,v],i)=>i?ctx.lineTo(x+u*radius,y+v*radius):ctx.moveTo(x+u*radius,y+v*radius));ctx.closePath();
+    }else if(shape==='circle')ctx.arc(x,y,radius,0,Math.PI*2);
+    else ctx.roundRect(x-radius,y-radius,radius*2,radius*2,shape==='rounded'?radius*.4:0);
+   }
    else if(c.type==='pin'&&['square','round-square'].includes(c.shape))ctx.roundRect(x-radius,y-radius,radius*2,radius*2,c.shape==='square'?0:radius/2);
    else ctx.arc(x,y,radius,0,Math.PI*2);
    const ink=port.color||c.pin;
-   ctx.fillStyle=diameter<5?ink:bg;ctx.strokeStyle=ink;ctx.lineWidth=Math.min(1,diameter/2);ctx.fill();ctx.stroke();
+   ctx.fillStyle=c.type==='joint'||diameter<5?ink:bg;ctx.strokeStyle=ink;ctx.lineWidth=Math.min(1,diameter/2);ctx.fill();ctx.stroke();
    for(const {wire,radius} of c.type==='joint'?[]:ropeWrapLayers(c,port,ropes)){
     ctx.save();ctx.lineCap='round';
     for(const paint of ropeLayers(wire)){
@@ -7729,6 +8054,7 @@ document.addEventListener('click',e=>{
    state.prefs[key]=key==='wireAngle'?Number(raw):raw;if(key==='wireAngle')setAngleControl(state.prefs[key]);else if($('settings-window').open)renderSettingsWindow($('settings-window').dataset.tab);else renderInspector();save();
   }else if(group==='c'){
    const c=cardBy([...selected][0]);if(c&&key==='launchMode'&&c.type==='button')change(()=>c.launchMode=raw==='play'?'play':'open');
+   if(c?.type==='joint'&&key==='jointShape')change(()=>c.jointShape=readJointShape(raw));
    if(c&&key==='pictureMatte'&&imgSrc(c))change(()=>c.pictureMatte=raw==='true');
   }else if(group==='present'){
    const item=itemById([...selected][0]);if(item&&presentationModes.some(([id])=>id===raw))change(()=>item.presentation={text:'',...item.presentation,mode:raw});
@@ -7797,6 +8123,11 @@ async function init(){
  state.templates ||= [];
  state.folders=readFolders(state.folders);state.archiveVaults=readArchiveVaults(state.archiveVaults);
  state.profiles=readProfiles(state.profiles);
+ const catalog=visibleSyncCatalog(state.projects,state.folders,state.archiveVaults);
+ const catalogChanged=catalog.folders.length!==state.folders.length||catalog.projects.length!==state.projects.length||
+  catalog.projects.some((p,i)=>p!==state.projects[i]);
+ state.projects=catalog.projects;state.folders=catalog.folders;
+ if(catalogChanged)save();
  if(!state.caseManagementV1){
   const demo=state.projects.find(p=>p.name==='The Blackwood Case'&&p.history.length===0&&p.cards.length===7&&p.cards.some(c=>c.demo));
   if(demo)demo.archived=true;
