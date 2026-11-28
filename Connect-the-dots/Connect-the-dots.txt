@@ -903,6 +903,42 @@ body.board-only #map-toggle{display:none}
 }
 body[data-layout=compact] #minimap.expanded{display:block;width:calc(100% - 24px);height:min(39vh,320px);right:12px;bottom:52px}
 
+.card[data-type=joint],#board:is(.pin-picking,.wiring) .card[data-type=joint]{
+ background:transparent;border-color:transparent;box-shadow:none
+}
+.card[data-type=joint] .card-inner{display:none}
+.card .joint-handle{z-index:5}
+.card .joint-handle::before{
+ transform:translate(-50%,-50%) rotate(45deg);border-radius:2px;background:var(--board);
+ outline:1.7px solid var(--pin-ink);box-shadow:none
+}
+.card .joint-handle:is(:hover,.pin-selected)::before{
+ background:var(--pin-ink);outline:2px solid var(--accent);outline-offset:2px
+}
+#board.pin-picking.direct-connections .board-graphic.connection-active{
+ opacity:1;filter:none
+}
+#board.direct-connections .board-graphic.connection-active .hit{pointer-events:stroke}
+#board.direct-connections .board-graphic:not(.connection-active) .hit{pointer-events:none}
+[data-wire-group].wire-preview{filter:drop-shadow(0 0 4px var(--accent))}
+
+#view-settings{display:none}
+body.board-only #view-settings{
+ display:flex;position:absolute;top:max(8px,env(safe-area-inset-top));right:112px;z-index:20;background:var(--panel)
+}
+.card.view-hidden{display:none}
+#board.view-hide-pins .card .port:not(.joint-handle){display:none}
+.card.view-replacement{border:0;background:transparent;box-shadow:none}
+.view-alternate{
+ width:100%;height:100%;min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden;
+ border:1px solid var(--island-border);border-radius:9px;background:var(--panel);color:var(--text);
+}
+.view-copy{padding:8px;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.view-copy span{max-width:100%;max-height:100%;overflow:hidden}
+.view-image{background:transparent;border:0}
+.view-image img{width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain;display:block}
+.card.motion-ready{outline:2px dashed var(--accent);outline-offset:4px}
+
 </style></head>
 <body><div id="app"><button id="drawer-shade" class="drawer-shade" data-action="drawer-close" aria-label="Close drawer"></button>
 <aside id="sidebar">
@@ -920,7 +956,7 @@ body[data-layout=compact] #minimap.expanded{display:block;width:calc(100% - 24px
 <header><button class="bare mobile" data-action="sidebar" title="Toggle projects" data-icon="layout"></button><div class="head-left"><div class="crumb">Workspace <span>/</span> <span id="crumb"></span></div><h1 id="project-title" tabindex="0" title="Rename project"></h1></div><div class="head-actions"><button class="icon" id="locker-exit" data-action="leave-locker" title="Leave and lock Locker" hidden><span data-icon="lock"></span> <span>Leave Locker</span></button><button class="icon" id="paste-button" data-action="paste-selection" title="Paste to board" data-icon="copy"></button><button class="icon" id="view-button" data-action="view-mode" title="Board-only view" data-icon="eye"></button><button class="account-pill" data-action="account" title="Account and sync"><span class="online"></span><span id="account-status">Sign in</span></button><span class="save" id="save"><span data-icon="check"></span> All changes saved</span><button class="icon search-trigger" data-action="search" title="Search workspace · Ctrl / ⌘ K"><span data-icon="search"></span><span>Search</span><kbd>Ctrl K</kbd></button><button class="icon mobile" id="mobile-more" data-action="mobile-more" aria-expanded="false" title="Workspace menu" data-icon="more"></button><button class="export" data-action="export"><span data-icon="download"></span> <span>Export</span></button></div></header>
 <div class="subbar"><div><span class="board-tab"><span data-icon="layout"></span> Canvas</span><span id="counts"></span></div><div><button class="bare" data-action="undo" title="Undo · Ctrl / ⌘ Z" data-icon="undo"></button><button class="bare" data-action="redo" title="Redo · Ctrl / ⌘ Shift Z" data-icon="redo"></button><i></i><button class="bare" data-action="grid" title="Grid settings" data-icon="grid"></button><button class="bare" data-action="inspector" title="Toggle inspector" data-icon="panel"></button></div></div>
 <section id="studio">
-  <div id="board" aria-label="Interactive board" tabindex="0"><div id="world"><svg id="lines" xmlns="http://www.w3.org/2000/svg"><g id="relation-layer"></g><g id="draft-layer"></g></svg><div id="cards"></div><div id="wire-layer"></div><div id="stroke-layer"></div></div><svg id="layout-guides" aria-hidden="true" hidden></svg><svg id="object-guides" aria-hidden="true"></svg><canvas id="laser" aria-hidden="true"></canvas><button class="icon" id="exit-view" data-action="view-mode" title="Exit board-only view"><span data-icon="eye-off"></span> Exit view</button><div id="empty"></div>
+  <div id="board" aria-label="Interactive board" tabindex="0"><div id="world"><svg id="lines" xmlns="http://www.w3.org/2000/svg"><g id="relation-layer"></g><g id="draft-layer"></g></svg><div id="cards"></div><div id="wire-layer"></div><div id="stroke-layer"></div></div><svg id="layout-guides" aria-hidden="true" hidden></svg><svg id="object-guides" aria-hidden="true"></svg><canvas id="laser" aria-hidden="true"></canvas><button class="icon" id="exit-view" data-action="view-mode" title="Exit board-only view"><span data-icon="eye-off"></span> Exit view</button><button class="icon" type="button" id="view-settings" data-action="view-settings" title="View Mode settings" data-icon="settings"></button><div id="empty"></div>
   <div id="toolbar" aria-label="Board tools"></div><aside id="profile-legend" aria-label="Profile legend" hidden></aside>
   <div id="hint"></div><div id="canvas-island" class="floating-island" aria-label="Selection actions" hidden></div>
  <div id="crop-guide" aria-label="Crop frame" hidden><div class="crop-box"><i></i>
@@ -1430,11 +1466,15 @@ function holdNetwork(ref,wire){
 function applyConnectionFocus(){
  const focus=connectionFocus;
  $('board').classList.toggle('network-focus',!!focus);
+ $('board').classList.toggle('direct-connections',!!focus?.direct);
  for(const [id,entry] of cardNodes){
   entry.node.classList.toggle('network-active',!!focus?.cards.has(id));
   entry.node.querySelectorAll('[data-port]').forEach(pin=>pin.classList.toggle('network-active',!!focus?.ports.has(id+'|'+pin.dataset.port)));
  }
- $('wire-layer').querySelectorAll('[data-wire-group]').forEach(group=>group.classList.toggle('network-active',!!focus?.wires.has(group.dataset.wireGroup)));
+ $('wire-layer').querySelectorAll('[data-wire-group]').forEach(group=>{
+  const active=!!focus?.wires.has(group.dataset.wireGroup);
+  group.classList.toggle('network-active',active);group.closest('.board-graphic')?.classList.toggle('connection-active',active);
+ });
 }
 function queuePress(event,kind,id,extra={}){
  const data={pointer:event.pointerId,x:event.clientX,y:event.clientY,kind,id,...extra};
@@ -1483,12 +1523,13 @@ function tapBoardPin(card,id,shift=false,alt=false){
   if(getPort(from)){pinClick(from,shift,alt);pinClick(ref,shift,alt);return;}
  }
  selectItem(card.id,false,true);focusedPin=id;elementTab='pins';
+ focusDirectConnections(ref);
  closeMobilePanel();elementMenuDismissed=card.id;
  render();feedback('soft');
 }
 function deleteFocused(){
  const c=cardBy([...selected][0]);
- if(focusedPin&&c?.type!=='pin'&&c?.ports.some(p=>p.id===focusedPin)){
+ if(focusedPin&&c&&!['pin','joint'].includes(c.type)&&c?.ports.some(p=>p.id===focusedPin)){
   actions['remove-pin'](focusedPin);focusedPin=null;render();return;
  }
  deleteSelection();
@@ -1644,7 +1685,7 @@ function endPanelDrag(e){
 }
 function showSettings(tab='workspace'){
  const d=$('settings-window');closeMobilePanel();
- const activeTab=['workspace','wires','layout','profiles','archives','sync','keys'].includes(tab)?tab:'workspace';
+ const activeTab=['workspace','wires','layout','profiles','archives','sync','keys','view'].includes(tab)?tab:'workspace';
  d.dataset.tab=activeTab;
  renderSettingsWindow(activeTab);
  if(!d.open)d.showModal();
@@ -1652,15 +1693,16 @@ function showSettings(tab='workspace'){
 }
 function renderSettingsWindow(tab){
  const prefs=state.prefs;
- const buttons=[['workspace','Appearance'],['wires','Strings & pins'],['layout','Layout'],['profiles','Profiles'],['keys','Keybinds'],['archives','Locker'],['sync','Sync']];
+ const buttons=[['workspace','Appearance'],['wires','Strings & pins'],['layout','Layout'],['profiles','Profiles'],['keys','Keybinds'],['view','View Mode'],['archives','Locker'],['sync','Sync']];
  let body='';
  if(tab==='workspace'){
   body=section('Appearance',themeSettingTiles()+swatches('accent')+form(field('Theme accent','p.accent',prefs.accent||themeChoice(document.body.dataset.theme)[2],'color'),field('Show type labels','p.typeLabels',prefs.typeLabels,'checkbox'),field('Show card titles','p.cardTitles',prefs.cardTitles,'checkbox'),field('Animations','p.animations',prefs.animations,'checkbox')))+section('Feedback',form(field('Sound','p.sound',prefs.sound,'checkbox'),field('Vibration','p.haptics',prefs.haptics,'checkbox'),number('Sound volume','p.volume',prefs.volume,0,1,.05)));
  }else if(tab==='wires'){
   body=(openCase()?section('Junctions',field('Snap routes to strings','g.snapStrings',active().grid.snapStrings!==false,'checkbox')):'')+section('New strings',stringColorPalette('default-wire-color',prefs.wireColor||prefs.accent)+form(field('Custom color','p.wireColor',prefs.wireColor||prefs.accent||themeChoice(document.body.dataset.theme)[2],'color'),number('String thickness','p.wireWidth',prefs.wireWidth,.5,64,.5),ropePicker('p.wireStyle',prefs.wireStyle,prefs.wireColor||prefs.accent),'<div class="field-caption">Snap reference</div>',modeButtons('p.wireRouting',prefs.wireRouting,routingModes),angleDial(prefs.wireAngle),...(openCase()?.wires.length?[small('orthogonal-case','Set case strings to 90°','network')]:[]),'<p>Along string uses the direction between nearby joints. Hold Alt to drag freely, or Shift for board axes.</p>'))+section('New pins',form(field('Add a pin to new cards','p.autoPin',prefs.autoPin,'checkbox'),field('Tap two pins to connect','p.pinQuickConnect',prefs.pinQuickConnect,'checkbox'),pinPositionGrid(prefs.pinSide),pinSizeControl('Default pin diameter','p.pinSize',prefs.pinSize),choices('Default layer','p.pinLayer',prefs.pinLayer,[['front','In front'],['back','Behind element']]),small('apply-pin-defaults','Add centre pins to this board','pin'),small('apply-pin-size','Apply size to pins on this board','pin')));
  }else if(tab==='layout'){
-  body=(openCase()?section('Canvas',gridFields())+section('Rulers and guides',layoutGuideFields())+section('Drag assistance',smartGuideControls()+form(field('Smart pointer','p.smartPointer',!!prefs.smartPointer,'checkbox'))):'')+section('Images and panels',form(field('Fit original image proportions','p.autoImage',prefs.autoImage,'checkbox'),field('Use automatic element shapes','p.autoShapes',prefs.autoShapes,'checkbox'),choices('Default texture pack','p.texture',prefs.texture,texturePacks),choices('Default GIF playback','p.gifMode',prefs.gifMode,gifModes),small('dock-all','Reset panel positions','panel')))+section('Laser pointer',laserControls())+section('Cases',small('manage-cases','Manage cases','folder')+(openCase()?small('case-options','Current case','folder',state.active)+small('duplicate-project','Duplicate case','copy'):''));
+  body=(openCase()?section('Canvas',gridFields())+section('Rulers and guides',layoutGuideFields())+section('Drag assistance',smartGuideControls()+form(field('Smart pointer','p.smartPointer',!!prefs.smartPointer,'checkbox'),field('Smart Motion','p.smartMotion',!!prefs.smartMotion,'checkbox'))):'')+section('Images and panels',form(field('Fit original image proportions','p.autoImage',prefs.autoImage,'checkbox'),field('Use automatic element shapes','p.autoShapes',prefs.autoShapes,'checkbox'),choices('Default texture pack','p.texture',prefs.texture,texturePacks),choices('Default GIF playback','p.gifMode',prefs.gifMode,gifModes),small('dock-all','Reset panel positions','panel')))+section('Laser pointer',laserControls())+section('Cases',small('manage-cases','Manage cases','folder')+(openCase()?small('case-options','Current case','folder',state.active)+small('duplicate-project','Duplicate case','copy'):''));
  }else if(tab==='keys')body=keybindSettings();
+ else if(tab==='view')body=openCase()?viewModeSettings():'<p>Open a case to set View Mode options.</p>';
  else if(tab==='profiles')body=section('Legend',small('toggle-legend',prefs.legendOpen?'Close profile legend':'Open profile legend','layout'))+profileSettings();
  else if(tab==='archives')body=archiveSettings();
  else body=syncSettings();
@@ -1761,20 +1803,41 @@ function showInternalTargets(id){
 function internalLinkMarkup(card){
  return (card.targets||[]).map(cardBy).filter(Boolean).map(c=>'<button class="smallbtn" data-action="open-target" data-value="'+c.id+'">'+icon('arrow')+esc(c.title)+'</button>').join('');
 }
+const uiHelp={
+ 'view-settings':'Choose what View Mode shows',
+ 'inspect-pin':'Open the selected pin or joint menu',
+ 'pin-alignment':'Align this pin or joint',
+ 'string-alignment':'Align the selected string and center its endpoints',
+ 'disconnect-string':'Remove only this string from the connection',
+ 'toggle-smart-motion':'Drag to select, or tap an element and immediately drag it to move',
+ 'view-mode':'Show the board using its View Mode settings',
+ 'view-upload':'Choose an image to display in View Mode',
+ 'toggle-legend':'Show or hide the saved-profile legend',
+ 'toggle-overview':'Expand or collapse the board map',
+ fit:'Fit the elements and strings into the visible board'
+};
 function hoverTarget(e){
- const item=e.target.closest?.('[data-tooltip],[title]');
+ if(e.target.closest?.('[contenteditable]')){hideTooltip();return;}
+ const item=e.target.closest?.('[data-tooltip],[title],button,[data-field],[data-preview-wire],.stroke');
  if(!item||item===hoverAnchor)return;
- clearTimeout(hoverTimer);hideTooltip();hoverAnchor=item;
+ const text=item.dataset.tooltip||uiHelp[item.dataset.action]||item.title||item.getAttribute('aria-label')||
+  item.closest('label')?.querySelector('span')?.textContent||item.textContent?.trim()||
+  (item.matches('.stroke')?'Drawing stroke · Click to select':'');
+ if(!text)return;
+ hideTooltip();hoverAnchor=item;
+ const wire=item.dataset.previewWire;
+ if(wire)$('wire-layer').querySelector('[data-wire-group="'+wire+'"]')?.classList.add('wire-preview');
  hoverTimer=setTimeout(()=>{
-  const tip=$('tooltip'),title=item.dataset.tooltip||item.title;
-  if(!item.isConnected||!title)return;
-  tip.textContent=title;tip.hidden=false;
+  const tip=$('tooltip');
+  if(!item.isConnected)return;
+  tip.textContent=text;tip.hidden=false;
   const rect=item.getBoundingClientRect(),x=clamp(rect.left+rect.width/2-tip.offsetWidth/2,7,innerWidth-tip.offsetWidth-7);
   tip.style.left=x+'px';tip.style.top=Math.min(innerHeight-tip.offsetHeight-7,rect.bottom+7)+'px';
  },340);
 }
 function hideTooltip(){
  clearTimeout(hoverTimer);hoverAnchor=null;$('tooltip').hidden=true;
+ $('wire-layer').querySelectorAll('.wire-preview').forEach(node=>node.classList.remove('wire-preview'));
 }
 
 const touchCanvas=new Map();
@@ -1933,7 +1996,7 @@ function timestampDialog(point,card){
 function toggleBoardView(){
  if(!openCase())return;
  const viewState=active().view,anchor=worldPoint({x:board.clientWidth/2,y:board.clientHeight/2});
- finishInlineEdit();if(edgeCrop)cancelEdgeCrop();
+ clearMotionArm();finishInlineEdit();if(edgeCrop)cancelEdgeCrop();
  if(cropTarget||whiteboardTarget)closeCanvasEditor();
  clearLaser(true);closeBoardContext();boardOnly=!boardOnly;
  closeMobilePanel();
@@ -2045,7 +2108,7 @@ function pasteBoardSelection(raw){
    const bends=ref.bends.filter(point=>Number.isFinite(point?.x)&&Number.isFinite(point?.y)).map(point=>({x:point.x+offset,y:point.y+offset}));
    copiedWires.push(makeWire(ref.a,ref.b,bends,{
     ...readWireGeometry(ref),layer:clamp(Number(ref.layer)||0,-1,1),color:color(ref.color),width:clamp(Number(ref.width)||2,.5,64),
-    style:validRopeStyle(ref.style),
+    style:validRopeStyle(ref.style),...(ref.presentation?{presentation:readPresentation(ref.presentation)}:{}),
     label:typeof ref.label==='string'?ref.label.slice(0,200):''
    }));
   }
@@ -2249,8 +2312,8 @@ function splitStringAt(p,hit){
  if(!wire)return null;
  const points=allWirePoints(wire),position=hit.point;
  const away=point=>Math.hypot(point.x-position.x,point.y-position.y)>1e-7;
- const branch=makeCard('pin',position.x-12,position.y-12,{
-  w:24,h:24,shape:'disc',junction:true,title:'String junction',pin:wire.color,
+ const branch=makeCard('joint',position.x-12,position.y-12,{
+  w:24,h:24,shape:'disc',title:'Joint',pin:wire.color,
   ports:[{id:'center',x:.5,y:.5,size:8,layer:'front'}]
  });
  const ref=endpoint(branch,'center');
@@ -2258,6 +2321,41 @@ function splitStringAt(p,hit){
  wire.b=ref;wire.bends=points.slice(1,hit.index).filter(away);
  p.cards.push(branch);p.wires.splice(p.wires.indexOf(wire)+1,0,tail);
  return ref;
+}
+
+function normalizeJoint(card){
+ if(card.type==='pin'&&card.junction){card.type='joint';delete card.junction;}
+ if(card.type!=='joint')return;
+ if(!card.ports.length)card.ports=[{id:'center',x:.5,y:.5,size:8,layer:'front'}];
+ for(const p of card.ports){p.x=.5;p.y=.5;}
+}
+function joinedStrings(ref){
+ return ref?active().wires.filter(w=>[w.a,w.b].some(p=>p.card===ref.card&&p.port===ref.port)):[];
+}
+function focusDirectConnections(ref){
+ const cards=new Set([ref.card]),ports=new Set([ref.card+'|'+ref.port]),wires=new Set();
+ for(const w of joinedStrings(ref)){
+  wires.add(w.id);
+  for(const p of [w.a,w.b]){cards.add(p.card);ports.add(p.card+'|'+p.port);}
+ }
+ connectionFocus=wires.size?{cards,ports,wires,direct:true}:null;
+ applyConnectionFocus();
+}
+function centeredWireBends(w,a=getPort(w.a),b=getPort(w.b),force=false){
+ if(!a||!b||!w.bends.length||!force&&(wireRouting(w)!=='board'||(w.snapAngle??w.angle)!==90))return w.bends;
+ const tolerance=Math.min(active().grid.size/2,24)+1e-8;
+ const fix=(point,anchor)=>{
+  const x=Math.abs(point.x-anchor.x),y=Math.abs(point.y-anchor.y);
+  const axis=x<=y?'x':'y';
+  return Math.min(x,y)<=tolerance||force?{axis,value:anchor[axis],distance:Math.min(x,y)}:null;
+ };
+ const start=fix(w.bends[0],a),end=fix(w.bends.at(-1),b),last=w.bends.length-1;
+ return w.bends.map((point,i)=>{
+  const next={...point};
+  if(!i&&start)next[start.axis]=start.value;
+  if(i===last&&end&&(!start||i>0||start.axis!==end.axis||end.distance<start.distance))next[end.axis]=end.value;
+  return next;
+ });
 }
 
 </script><script>
@@ -2802,7 +2900,7 @@ function linksMenu(c){
   '<div class="additional-link-list">'+mediaLinks(c.links)+'</div>'+small('internal-links','Link to project elements','link',c.id)+internalLinkMarkup(c));
 }
 function pinTools(c,q,label){
- const strings=active().wires.filter(w=>[w.a,w.b].some(r=>r.card===c.id&&r.port===q.id));
+ const strings=joinedStrings(endpoint(c,q.id));
  const position=Object.entries(pinPositions).find(([,point])=>point[0]===q.x&&point[1]===q.y)?.[0]||'custom';
  const positions=['top-left','top','top-right','left','center','right','bottom-left','bottom','bottom-right'];
  const positionPad='<div class="pin-align-panel"><div class="field-caption">Pin alignment</div><div class="align-pad" role="group" aria-label="Pin position">'+
@@ -2817,11 +2915,27 @@ function pinTools(c,q,label){
    number('Horizontal %',key+'.x',Math.round(q.x*100),0,100),number('Vertical %',key+'.y',Math.round(q.y*100),0,100))+
   '<div class="selection-actions">'+small('start-string','Start string','network',q.id)+
   (c.type==='pin'&&c.ports.length===1?'':small('remove-pin','Remove pin','trash',q.id))+'</div>'+
-  (strings.length?'<div class="string-links">'+strings.map(w=>{
-   const other=w.a.card===c.id&&w.a.port===q.id?w.b:w.a;
-   return '<button data-action="edit-connected-string" data-value="'+w.id+'"><i style="background:'+color(w.color)+'"></i><span>'+
-    esc(w.label||cardBy(other.card)?.title||'String')+'</span>'+icon('arrow')+'</button>';
-  }).join('')+'</div>':'')+profileButtons('port',q.id)+'</details>';
+  connectionList(c,q,strings)+profileButtons('port',q.id)+'</details>';
+}
+function connectionList(c,q,strings=joinedStrings(endpoint(c,q.id))){
+ if(!strings.length)return '<p>No connected strings yet.</p>';
+ return '<div class="field-caption">Connected strings</div><div class="string-links">'+strings.map(w=>{
+  const other=w.a.card===c.id&&w.a.port===q.id?w.b:w.a,name=w.label||cardBy(other.card)?.title||'String';
+  return '<button data-action="edit-connected-string" data-value="'+w.id+'|'+q.id+'" data-preview-wire="'+w.id+
+   '" data-tooltip="'+esc('Open string to '+name+' · Edit or disconnect')+'"><i style="background:'+color(w.color)+'"></i><span>'+
+   esc(name)+'</span>'+icon('arrow')+'</button>';
+ }).join('')+'</div>';
+}
+function jointMenu(c){
+ const q=c.ports.find(p=>p.id===focusedPin)||c.ports[0];
+ const moves=[['grid','Snap joint to grid','grid'],['y','Align row','layout'],['x','Align column','layout']];
+ return section('Joint',form(field('Joint color','port.'+q.id+'.color',q.color||c.pin,'color'),
+  pinSizeControl('Marker size','port.'+q.id+'.size',pinDiameter(q)))+
+  '<div class="layout-buttons">'+small('start-string','Connect a string','network',q.id)+
+  small('delete-joint','Delete joint and its connections','trash',c.id)+'</div>')+
+  section('Alignment','<div class="layout-buttons">'+moves.filter(([axis])=>axis==='grid'||joinedStrings(endpoint(c,q.id)).length)
+   .map(([axis,label,ico])=>small('align-pin',label,ico,q.id+'|'+axis)).join('')+'</div>')+
+  section('Connections',connectionList(c,q));
 }
 function pinMenu(c){
  return section(c.type==='pin'?'Pin and strings':'Pins and strings',(c.type==='pin'?'':small('attach-pin','Place a pin','pin',c.id))+
@@ -2846,6 +2960,7 @@ function menusForCard(c){
  const links=tab('links','Links',()=>linksMenu(c));
  const more=tab('actions','More',settings);
  switch(c.type){
+  case 'joint':return [tab('pins','Joint',()=>jointMenu(c))];
   case 'button': return layoutTabs(tab('content','Action',()=>section('Button action',
    form(field('Button label','c.title',c.title,'text','',true),choices('Target','c.launchTarget',c.targets?.[0]||'',
     [['','Choose an element'],...active().cards.filter(card=>card.id!==c.id&&card.type!=='button').map(card=>[card.id,card.title||types[card.type][0]])]),
@@ -2867,16 +2982,27 @@ function menusForCard(c){
  }
 }
 let stringMenuOrigin=null;
-function attachedStringMenu(id){
- const owner=cardBy([...selected][0]);
- if(!owner||!wireBy(id))return;
- stringMenuOrigin={card:owner.id,port:focusedPin};
- selectItem(id,false,true);render();
+function attachedStringMenu(value){
+ const [id,port]=value.split('|'),owner=cardBy([...selected][0]),wire=wireBy(id);
+ if(!owner||!wire)return;
+ const ownerPort=port||focusedPin||[wire.a,wire.b].find(p=>p.card===owner.id)?.port;
+ if(!ownerPort)return;
+ selectItem(id,false,true);
+ stringMenuOrigin={card:owner.id,port:ownerPort};
+ focusDirectConnections(stringMenuOrigin);showInspector();render();
 }
 function returnToPinMenu(){
  const origin=stringMenuOrigin;stringMenuOrigin=null;
  if(!origin||!cardBy(origin.card))return;
- selectItem(origin.card,false,true);focusedPin=origin.port;elementTab='pins';render();
+ selectItem(origin.card,false,true);focusedPin=origin.port;elementTab='pins';
+ focusDirectConnections(origin);showInspector();render();
+}
+function disconnectFocusedString(id){
+ const origin=stringMenuOrigin;
+ if(!origin||!joinedStrings(origin).some(w=>w.id===id))return;
+ const owner=cardBy(origin.card);
+ change(p=>{p.wires=p.wires.filter(w=>w.id!==id);});
+ returnToPinMenu();toast(owner?.type==='joint'?'Disconnected from joint':'Disconnected from pin');
 }
 function menusForString(w){
  return [
@@ -2885,13 +3011,13 @@ function menusForString(w){
    section('Layer order',layerControls())+section('Wrap order',modeButtons('w.layer',w.layer||0,[[-1,'Behind'],[0,'Normal'],[1,'In front']]))),
 
   tab('route','Alignment',()=>section('Align string','<div class="layout-buttons">'+
-   small('align-string','Horizontal run','layout','horizontal')+small('align-string','Vertical run','layout','vertical')+
+   small('align-string','Center ends on pins or joints','fit','ends')+small('align-string','Horizontal run','layout','horizontal')+small('align-string','Vertical run','layout','vertical')+
    small('align-string','Straight line','fit','straight')+small('align-string','Right angles','grid','orthogonal')+'</div>')+
    section('Routing',modeButtons('w.routing',wireRouting(w),routingModes)+
    (wireRouting(w)==='free'?'':'<div class="field-caption">Angle increments</div>'+modeButtons('w.snapAngle',wireSnapAngle(w,w.angle===90?90:45),[[0,'Line only'],[15,'15°'],[30,'30°'],[45,'45°'],[60,'60°'],[90,'90°']]))+
-   small('insert-joint','Add joint','plus')+small('straighten-string','Straighten string','fit')+small('clear-bends','Reset bends','undo')+
-   '<p>Drag a joint to move it. Along string snaps to the line between nearby joints and to angles relative to that line. Hold Alt to drag freely.</p>')),
-  tab('ends','Endpoints',()=>section('Pins',stringEndpointControls(w)+small('reconnect','Reconnect start','pin','a')+small('reconnect','Reconnect end','pin','b'))),
+   small('insert-joint','Add bend','plus')+small('straighten-string','Straighten string','fit')+small('clear-bends','Reset bends','undo')+
+   '<p>Drag a bend to move it. Along string snaps to the line between nearby bends and to angles relative to that line. Hold Alt to drag freely.</p>')),
+  tab('ends','Endpoints',()=>section('Pins and joints',stringEndpointControls(w)+small('reconnect','Reconnect start','pin','a')+small('reconnect','Reconnect end','pin','b'))),
   tab('actions','More',()=>section('Profiles',profileButtons('string'))+section('Actions',small('copy-selection','Copy string','copy')+small('delete','Delete string','trash')))
  ];
 }
@@ -3289,9 +3415,14 @@ function syncFingerprint(value){
  return value.length+':'+(first>>>0).toString(16)+':'+(second>>>0).toString(16);
 }
 function syncBoard(p){
+ const alternate=item=>{
+  if(!item.presentation?.image)return item;
+  const {attachmentId,...image}=item.presentation.image;
+  return {...item,presentation:{...item.presentation,image}};
+ };
  return {
-  id:p.id,name:p.name,kind:p.kind,archived:!!p.archived,...(p.folderId?{folderId:p.folderId}:{}),grid:p.grid,cards:p.cards.map(({attachmentId,...card})=>card.images?{...card,images:card.images.map(({attachmentId,...image})=>image)}:card),
-  wires:p.wires,strokes:p.strokes,groups:p.groups,magnets:p.magnets
+  id:p.id,name:p.name,kind:p.kind,archived:!!p.archived,...(p.folderId?{folderId:p.folderId}:{}),grid:p.grid,cards:p.cards.map(({attachmentId,...card})=>alternate(card.images?{...card,images:card.images.map(({attachmentId,...image})=>image)}:card)),
+  wires:p.wires.map(alternate),strokes:p.strokes.map(alternate),groups:p.groups,magnets:p.magnets
  };
 }
 function syncWorkspaceJSON(){
@@ -3644,7 +3775,7 @@ function toolsSheet(){
   ['Mark up',[['draw-tool','Pen','pen','pen'],['draw-tool','Highlighter','highlight','highlight'],['laser-tool','Laser','laser'],
    ['draw-tool','Eraser','erase','erase'],['draw-tool','Line','pen','draw-line'],['draw-tool','Rectangle','shape','draw-rectangle'],
    ['draw-tool','Ellipse','shape','draw-ellipse']]],
-  ['Canvas',[['toggle-smart-pointer',state.prefs.smartPointer?'Smart pointer on':'Smart pointer off','hand'],['toggle-overview','Map','grid'],['toggle-multi-select',additiveSelection?'Finish multi-select':'Select multiple','multi-select'],['undo','Undo','undo'],['redo','Redo','redo'],['fit','Fit board','fit'],['grid','Grid','grid'],['draw-tool','Magnet','magnet','magnet'],['laser-settings','Laser settings','settings']]]
+  ['Canvas',[['toggle-smart-motion',state.prefs.smartMotion?'Smart Motion on':'Smart Motion off','hand'],['toggle-smart-pointer',state.prefs.smartPointer?'Smart pointer on':'Smart pointer off','hand'],['toggle-overview','Map','grid'],['toggle-multi-select',additiveSelection?'Finish multi-select':'Select multiple','multi-select'],['undo','Undo','undo'],['redo','Redo','redo'],['fit','Fit board','fit'],['grid','Grid','grid'],['draw-tool','Magnet','magnet','magnet'],['laser-settings','Laser settings','settings']]]
  ]);
 }
 function workspaceSheet(){
@@ -3691,11 +3822,13 @@ function renderPinPrompt(){
   node.classList.toggle('pin-source',id===origin?.card);
  }
  const prompt=$('pin-prompt');prompt.hidden=!origin;
- if(origin&&prompt.dataset.quick!==String(state.prefs.pinQuickConnect)){
-  const quick=state.prefs.pinQuickConnect;prompt.dataset.quick=String(quick);
-  prompt.innerHTML='<span>'+(quick?'Choose a destination pin':'Pin ready to connect')+'</span>'+small('inspect-pin','Pin settings','settings')+
-   small('start-pin-route',quick?'Add bends':'Start string','network')+
-   '<button type="button" data-action="cancel-pin" aria-label="Clear pin selection">'+icon('close')+'</button>';
+ if(origin){
+  const joint=cardBy(origin.card)?.type==='joint',title=joint?'Joint':'Pin',count=joinedStrings(origin).length;
+  const markup='<span>'+title+(count?' · '+count+(count===1?' string':' strings'):' ready to connect')+'</span>'+
+   small('inspect-pin',joint?'Joint menu':'Pin menu',joint?'joint':'pin')+
+   small('pin-alignment','Alignment','layout')+small('start-pin-route','Start string','network')+
+   '<button type="button" data-action="cancel-pin" aria-label="Clear connection selection">'+icon('close')+'</button>';
+  if(prompt.dataset.markup!==markup){prompt.dataset.markup=markup;prompt.innerHTML=markup;}
  }
 }
 function inspectFocusedPin(){
@@ -3742,15 +3875,16 @@ function openBoardContext(e){
  let title='Board',items=[];
  const item=(action,label,glyph,value='')=>[action,label,glyph,value];
  if(boardOnly){
-  items=[item('view-mode','Exit board-only view','eye-off'),item('fit','Fit board','fit')];
+  items=[item('view-settings','View Mode settings','settings'),item('view-mode','Exit board-only view','eye-off'),item('fit','Fit board','fit')];
  }else if(port&&card){
   const pin=port.dataset.port;
-  selectItem(card.id,false,true);focusedPin=pin;elementTab='pins';title='Connection pin';
-  items=[item('inspect-pin','Pin settings','settings'),item('start-string','Start string here','network',pin),
+  selectItem(card.id,false,true);focusedPin=pin;elementTab='pins';title=card.type==='joint'?'Joint':'Connection pin';
+  focusDirectConnections(endpoint(card,pin));
+  items=[item('inspect-pin',card.type==='joint'?'Joint menu':'Pin menu','settings'),item('pin-alignment','Alignment','layout'),item('start-string','Start string here','network',pin),
    item('trace-pin','Highlight connections','network',pin)];
  }else if(wire){
   selectItem(wire.id,false,true);elementTab='route';title='String';
-  items=[item('show-inspector','String settings','settings'),item('insert-joint','Add joint','plus'),
+  items=[item('show-inspector','String settings','settings'),item('insert-joint','Add bend','plus'),item('string-alignment','Alignment','layout'),
    item('straighten-string','Straighten','fit'),item('copy-selection','Copy string','copy'),item('delete','Delete string','trash')];
  }else if(card||stroke){
   const id=(card||stroke).id;
@@ -3918,7 +4052,7 @@ function noteRuntimeIssue(kind,detail,source=''){
 window.addEventListener('error',e=>{if(e.message)noteRuntimeIssue('Error',e.message,e.filename);});
 window.addEventListener('unhandledrejection',e=>noteRuntimeIssue('Promise rejection',e.reason?.message||e.reason));
 function diagnosticSnapshot(){
- return {version:'7.0.0',platform:window.ThreadlineAndroid?'Android WebView':'Browser',
+ return {version:'8.0.0',platform:window.ThreadlineAndroid?'Android WebView':'Browser',
   layout:compactWorkspace()?'Compact':'Wide',viewport:{width:innerWidth,height:innerHeight},
   storage:db?'Available':'Unavailable',online:navigator.onLine,caseCount:state.projects.filter(p=>!p.archived).length,
   issueCount:recentDiagnostics.length};
@@ -4848,7 +4982,7 @@ function renderSelectionIsland(){
    (selectedMedia().length>1?islandButton('match-media','Match sizes','fit','size')+islandButton('match-media','Match shapes','shape','shape'):'')+
    islandButton('snap-elements','Snap selection to grid','grid');
  }else{
-  markup=islandButton('show-inspector','Edit string','settings')+islandButton('insert-joint','Add joint','plus')+
+  markup=islandButton('show-inspector','Edit string','settings')+islandButton('insert-joint','Add bend','plus')+islandButton('string-alignment','Alignment','layout')+
    islandButton('straighten-string','Straighten string','fit')+islandButton('copy-selection','Copy string','copy');
  }
  if(island.dataset.markup!==markup){island.dataset.markup=markup;island.innerHTML=markup;}
@@ -4980,7 +5114,7 @@ function alignPin(value){
  if(!target)return;
  const frame=cardFrame(card);
  change(()=>{
-  if(card.type==='pin'){card.x+=target.x-point.x;card.y+=target.y-point.y;return;}
+  if(['pin','joint'].includes(card.type)){card.x+=target.x-point.x;card.y+=target.y-point.y;return;}
   pin.x=clamp((target.x-frame.x)/frame.w,0,1);pin.y=clamp((target.y-frame.y)/frame.h,0,1);
  });
 }
@@ -4989,6 +5123,7 @@ function alignString(mode){
  const a=getPort(wire.a),b=getPort(wire.b);if(!a||!b)return;
  change(()=>{
   const x=(a.x+b.x)/2,y=(a.y+b.y)/2;
+  if(mode==='ends'){wire.bends=centeredWireBends(wire,a,b,true);return;}
   wire.bends=mode==='horizontal'?[{x:a.x,y},{x:b.x,y}]:mode==='vertical'?[{x,y:a.y},{x,y:b.y}]:[];
   setWireGeometry(wire,mode==='straight'?'relative':'board',mode==='straight'?0:90);
  });
@@ -5415,7 +5550,7 @@ function keyboardCommands(){
   add('add-'+id,'Add '+label,'Tools','',()=>addKind(id));
  command('Board','fit','Fit board','0');command('Board','plus','Zoom in','=');command('Board','minus','Zoom out','-');
  command('Board','view-mode','Board-only view','Backquote');
- command('Board','toggle-overview','Expand map');command('Board','toggle-smart-pointer','Toggle smart pointer');
+ command('Board','toggle-overview','Expand map');command('Board','toggle-smart-pointer','Toggle smart pointer');command('Board','toggle-smart-motion','Toggle Smart Motion');command('Board','view-settings','View Mode settings');
  add('pan-hold','Hold to pan','Board','Space',null,{hold:true});
  command('Board','grid','Grid and guides');command('Board','new','New case','',undefined);
  command('Board','search','Search','Mod+K');
@@ -5616,10 +5751,91 @@ function handleBoardShortcut(e){
  command.run(e);
 }
 
+const viewFlags=[
+ ['viewElements','Elements'],['viewStrings','Strings'],['viewPins','Pins'],['viewJoints','Joints'],['viewDrawings','Drawings'],
+ ['viewAlternates','Show alternate text and images']
+];
+const presentationModes=[['original','Original'],['hide','Hide'],['text','Alt text'],['image','Alternate image']];
+function readViewFlags(grid={}){
+ return Object.fromEntries(viewFlags.map(([key])=>[key,grid[key]!==false]));
+}
+function readPresentation(raw){
+ const value={mode:presentationModes.some(([id])=>id===raw?.mode)?raw.mode:'original',
+  text:typeof raw?.text==='string'?raw.text.slice(0,5000):''};
+ if(typeof raw?.image?.src==='string'&&imageMIME.test(raw.image.src))
+  value.image={src:raw.image.src,filename:typeof raw.image.filename==='string'?raw.image.filename.slice(0,250):'Alternate image'};
+ return value;
+}
+function viewModeSettings(){
+ return section('Visible in View Mode',form(...viewFlags.map(([key,title])=>field(title,'g.'+key,active().grid[key]!==false,'checkbox')))+
+  '<p>Set an individual element, string, or drawing to hide or show an alternate in its View Mode properties.</p>');
+}
+function presentationMenu(item){
+ const v=item.presentation||{mode:'original',text:''};
+ return section('Display in View Mode',modeButtons('present.mode',v.mode,presentationModes)+
+  form(field('Alt text','present.text',v.text||'','textarea','',true))+
+  '<div class="layout-buttons">'+small('view-upload',v.image?'Replace alternate image':'Add alternate image','image',item.id)+
+  (v.image?small('view-remove-image','Remove image','trash',item.id):'')+'</div>'+
+  (v.image?.filename?'<p>'+esc(v.image.filename)+'</p>':''));
+}
+function itemById(id){return cardBy(id)||wireBy(id)||strokeBy(id);}
+function viewDisplay(item,kind){
+ if(!boardOnly)return 'original';
+ const grid=active().grid,alt=item.presentation;
+ if(grid[kind]===false||alt?.mode==='hide')return 'hide';
+ if(grid.viewAlternates===false)return 'original';
+ if(alt?.mode==='text'&&alt.text.trim())return 'text';
+ if(alt?.mode==='image'&&alt.image?.src)return 'image';
+ return 'original';
+}
+function viewAlternate(item,mode){
+ const v=item.presentation;
+ const body=mode==='image'?'<img src="'+esc(mediaURL(v.image))+'" alt="'+esc(v.text||v.image.filename||'Alternate image')+'">':
+  '<span>'+esc(v.text)+'</span>';
+ return '<div class="view-alternate '+(mode==='image'?'view-image':'view-copy')+'">'+body+'</div>';
+}
+function alternateGraphic(item,mode,points,depth){
+ const point=points[Math.floor(points.length/2)];
+ if(!point)return '';
+ return graphicShell(depth,'<foreignObject x="'+(point.x-81)+'" y="'+(point.y-48)+'" width="162" height="96">'+viewAlternate(item,mode)+'</foreignObject>');
+}
+function viewGraphicStroke(s,depth){
+ const mode=viewDisplay(s,'viewDrawings');
+ if(mode==='hide')return '';
+ if(mode!=='original')return alternateGraphic(s,mode,s.points,depth);
+ return graphicShell(depth,renderingStrokes([s]));
+}
+function updateViewModeAppearance(){
+ const g=active().grid;
+ board.classList.toggle('view-hide-pins',boardOnly&&g.viewPins===false);
+ board.classList.toggle('view-hide-joints',boardOnly&&g.viewJoints===false);
+}
+
+let motionArm=null,motionArmTimer;
+function clearMotionArm(){
+ if(motionArm)cardNodes.get(motionArm.id)?.node.classList.remove('motion-ready');
+ motionArm=null;clearTimeout(motionArmTimer);
+}
+function armMotion(id){
+ clearMotionArm();
+ motionArm={id,caseId:active().id,until:performance.now()+550};
+ cardNodes.get(id)?.node.classList.add('motion-ready');
+ motionArmTimer=setTimeout(()=>{clearMotionArm();updateToolStatus();},550);
+}
+function takeMotionArm(id){
+ const ready=motionArm&&motionArm.id===id&&motionArm.caseId===active().id&&performance.now()<=motionArm.until;
+ clearMotionArm();return !!ready;
+}
+function toggleSmartMotion(){
+ state.prefs.smartMotion=!state.prefs.smartMotion;
+ clearMotionArm();save();render();toast(state.prefs.smartMotion?'Smart Motion on':'Smart Motion off');
+}
+
 </script><script>
 'use strict';
 const $ = (id) => document.getElementById(id);
 const glyphs = {
+ joint:'<path d="M12 3l9 9-9 9-9-9zM12 9v6m-3-3h6"/>',
  'multi-select':'<rect x="3" y="3" width="12" height="12" rx="2" stroke-dasharray="3 2"/><rect x="10" y="10" width="11" height="11" rx="2"/><path d="M15.5 13v5m-2.5-2.5h5"/>',
  play:'<path d="m8 5 11 7-11 7z"/>',
  chevron:'<path d="m6 9 6 6 6-6"/>', 'chevron-up':'<path d="m6 15 6-6 6 6"/>',
@@ -5657,12 +5873,12 @@ const deviceTheme=window.matchMedia?.('(prefers-color-scheme: light)');
 const themeChoice=(id)=>themes.find(theme=>theme[0]===id)||themes[0];
 const resizeHandles=['nw','n','ne','e','se','s','sw','w'];
 const palette = ['#ffd688','#b9a9ff','#82d8c1','#fa9db0','#82bef2','#e7e5f2'];
-const types = {button:['Action button','play','#26332f','#e3f6ed','#437761'],video:['Video','video','#1e2d31','#e2faf5','#416864'],audio:['Audio track','audio','#2d2742','#ece0ff','#776298'],datetime:['Date and time','calendar','#242a2e','#f1f4f5','#434b51'],note:['Sticky note','note','#f7d89f','#34291b','#b99c6b'],text:['Text','text','#252437','#ebe5ff','#51466e'],image:['Image','image','#242533','#eeedf5','#494a61'],pdf:['PDF document','file','#f2e8e3','#492d38','#ad8691'],file:['File attachment','file','#282739','#ede9ff','#5b527b'],link:['Hyperlink','link','#263936','#d8f6ec','#4f776b'],pin:['Pin','pin','#c5b4ff','#251d40','#e1d7ff'],sketch:['Whiteboard','pen','#f7f6fc','#312c48','#8174ae'],group:['Frame','shape','#27243a','#ded4ff','#8978bc'],shape:['Shape','shape','#303453','#e2e7ff','#8491de'],checklist:['Checklist','check','#223a37','#dcf9ee','#5b9183']};
+const types = {joint:['Joint','joint','#202c2a','#dcfff5','#507a70'],button:['Action button','play','#26332f','#e3f6ed','#437761'],video:['Video','video','#1e2d31','#e2faf5','#416864'],audio:['Audio track','audio','#2d2742','#ece0ff','#776298'],datetime:['Date and time','calendar','#242a2e','#f1f4f5','#434b51'],note:['Sticky note','note','#f7d89f','#34291b','#b99c6b'],text:['Text','text','#252437','#ebe5ff','#51466e'],image:['Image','image','#242533','#eeedf5','#494a61'],pdf:['PDF document','file','#f2e8e3','#492d38','#ad8691'],file:['File attachment','file','#282739','#ede9ff','#5b527b'],link:['Hyperlink','link','#263936','#d8f6ec','#4f776b'],pin:['Pin','pin','#c5b4ff','#251d40','#e1d7ff'],sketch:['Whiteboard','pen','#f7f6fc','#312c48','#8174ae'],group:['Frame','shape','#27243a','#ded4ff','#8978bc'],shape:['Shape','shape','#303453','#e2e7ff','#8491de'],checklist:['Checklist','check','#223a37','#dcf9ee','#5b9183']};
 const makeCard = (type,x,y,extra={}) => {
  const [label,,fill,ink,edge]=types[type];
- const sizes={video:[242,150],pin:[36,36],image:[238,181],sketch:[260,202],group:[360,240],text:[194,103],shape:[145,110]};
+ const sizes={video:[242,150],pin:[36,36],joint:[24,24],image:[238,181],sketch:[260,202],group:[360,240],text:[194,103],shape:[145,110]};
  const [w,h]=sizes[type]||[186,111];
- return {id:uid(),type,x,y,w,h,title:label,body:'',fill,ink,edge,pin:'#d8d8d8',shape:'rectangle',fit:'cover',ports:type==='pin'?[{id:'center',x:.5,y:.5}]:[],...extra};
+ return {id:uid(),type,x,y,w,h,title:label,body:'',fill,ink,edge,pin:'#d8d8d8',shape:'rectangle',fit:'cover',ports:['pin','joint'].includes(type)?[{id:'center',x:.5,y:.5}]:[],...extra};
 };
 const presetPorts=()=>[{id:'top',x:.5,y:0},{id:'right',x:1,y:.5},{id:'bottom',x:.5,y:1},{id:'left',x:0,y:.5}];
 const pinDiameter=port=>clamp(Number(port?.size)||14,1,128);
@@ -5670,7 +5886,7 @@ const makeWire = (a,b,bends=[],extra={}) => ({id:uid(),a,b,bends,color:'#d4d4d4'
 const endpoint = (card,port) => ({card:card.id,port});
 const MIN_ZOOM=.00002,MAX_ZOOM=4,WORLD_LIMIT=10000000;
 const defaultGrid=()=>({size:24,pattern:'dots',color:'',background:'',snap:true,snapSize:true,opacity:.8,line:1});
-const defaultPrefs=()=>({theme:'dark',accent:'#d4d4d4',sound:true,haptics:true,volume:.35,animations:true,inspector:!compactWorkspace(),pen:'#b9a9ff',highlight:'#ffe174',laser:'#ff496c',penWidth:3,highWidth:18,highOpacity:.34,laserDuration:1.5,laserMode:'continuous',laserWidth:4,laserSpacing:9,laserLength:20,laserGlow:8,autoPin:true,pinQuickConnect:true,pinSize:10,pinSide:'center',pinLayer:'front',texture:'plain',wireColor:'',wireWidth:2,wireStyle:'solid',wireAngle:90,smartPointer:false,mapExpanded:false,wireRouting:'board',autoImage:true,autoShapes:false,panels:{},gifMode:'always',typeLabels:false,cardTitles:true});
+const defaultPrefs=()=>({theme:'dark',accent:'#d4d4d4',sound:true,haptics:true,volume:.35,animations:true,inspector:!compactWorkspace(),pen:'#b9a9ff',highlight:'#ffe174',laser:'#ff496c',penWidth:3,highWidth:18,highOpacity:.34,laserDuration:1.5,laserMode:'continuous',laserWidth:4,laserSpacing:9,laserLength:20,laserGlow:8,autoPin:true,pinQuickConnect:true,pinSize:10,pinSide:'center',pinLayer:'front',texture:'plain',wireColor:'',wireWidth:2,wireStyle:'solid',wireAngle:90,smartPointer:false,smartMotion:false,mapExpanded:false,wireRouting:'board',autoImage:true,autoShapes:false,panels:{},gifMode:'always',typeLabels:false,cardTitles:true});
 const schemes = [
  ['blank','Blank case','Untitled case','Start with an open canvas.','plus'],
  ['case-kit','Evidence case','New evidence case','Two notes, image, PDF and audio linked to a central text box.','network'],
@@ -5727,7 +5943,7 @@ function ensureProjectPins(p){
  const prefs=state?.prefs||defaultPrefs();
  if(!prefs.autoPin)return;
  const point=pinPositions[prefs.pinSide]||pinPositions.center;
- for(const c of p.cards)if(!c.ports.some(pin=>Math.abs(pin.x-point[0])<.001&&Math.abs(pin.y-point[1])<.001))
+ for(const c of p.cards)if(c.type!=='joint'&&!c.ports.some(pin=>Math.abs(pin.x-point[0])<.001&&Math.abs(pin.y-point[1])<.001))
   c.ports.push({id:uid(),x:point[0],y:point[1],size:prefs.pinSize,layer:prefs.pinLayer});
 }
 function pruneLegacyPorts(p){
@@ -5746,8 +5962,8 @@ const strokeBy = id=>active().strokes.find(s=>s.id===id);
 const getPort = (ref,index) => {
  const c=index?index.get(ref.card):cardBy(ref.card),p=c?.ports.find(q=>q.id===ref.port);
  if(!p)return null;
- const frame=cardFrame(c);
- return {x:frame.x+frame.w*p.x,y:frame.y+frame.h*p.y};
+ const frame=cardFrame(c),x=c.type==='joint'?.5:p.x,y=c.type==='joint'?.5:p.y;
+ return {x:frame.x+frame.w*x,y:frame.y+frame.h*y};
 };
 function openDB(){
  return new Promise((resolve,reject)=>{
@@ -5783,7 +5999,10 @@ function storedWorkspace(used){
   if(!c.src?.startsWith('data:'))return c;
   const id=attachmentId(c),{src,...record}=c;used.add(id);return record;
  };
- const boardRecord=p=>({...p,cards:p.cards.map(c=>packAsset(c.images?.length?{...c,images:c.images.map(packAsset)}:c))});
+ const packAlternate=item=>item.presentation?.image?.src?{...item,presentation:{...item.presentation,image:packAsset(item.presentation.image)}}:item;
+ const boardRecord=p=>({...p,
+  cards:p.cards.map(c=>packAlternate(packAsset(c.images?.length?{...c,images:c.images.map(packAsset)}:c))),
+  wires:p.wires.map(packAlternate),strokes:p.strokes.map(packAlternate)});
  return {...state,active:lockerSession?null:state.active,sync:state.sync?{...state.sync,base:undefined}:null,templates:(state.templates||[]).map(boardRecord),projects:state.projects.map(p=>({...boardRecord(p),history:p.history.map(boardRecord),future:p.future.map(boardRecord)}))};
 }
 function save(){
@@ -5838,8 +6057,8 @@ function readWorkspace(){
    if(!ws){resolve(ws);return;}
    const byId=new Map();
    const boards=[...(ws.templates||[]),...ws.projects.flatMap(p=>[p,...p.history,...p.future])];
-   for(const p of boards)for(const c of p.cards)for(const asset of [c,...(c.images||[])]){
-    if(!asset.attachmentId||asset.src)continue;
+   for(const p of boards)for(const c of [...p.cards,...p.wires,...p.strokes])for(const asset of [c,...(c.images||[]),c.presentation?.image]){
+    if(!asset?.attachmentId||asset.src)continue;
     if(!byId.has(asset.attachmentId))byId.set(asset.attachmentId,[]);
     byId.get(asset.attachmentId).push(asset);
    }
@@ -5984,7 +6203,7 @@ const svgPoints = points=>points.map(q=>q.x+','+q.y).join(' ');
 function allWirePoints(w,index){
  const a=getPort(w.a,index),b=getPort(w.b,index);
  if(!a||!b)return [];
- const points=[a,...w.bends,b];
+ const points=[a,...centeredWireBends(w,a,b),b];
  return wireRouting(w)==='board'&&(w.snapAngle??w.angle)===90?orthogonalPoints(points):points;
 }
 function strokePattern(stroke){
@@ -6007,16 +6226,18 @@ function renderingStrokes(strokes,forExport=false){
 function drawWires(){
  const p=active(),index=new Map(p.cards.map(c=>[c.id,c]));
  const depth=canvasDepth(p),wires=orderedWires(p).map(w=>{
+  const mode=viewDisplay(w,'viewStrings');if(mode==='hide')return '';
   const points=allWirePoints(w,index);if(!points.length)return '';
+  if(mode!=='original')return alternateGraphic(w,mode,points,depth.get(w.id));
   const mid=points[Math.floor(points.length/2)],isSelected=selected.has(w.id),coords=svgPoints(points),ink=color(w.color);
   const poly='<polyline points="'+coords+'" fill="none" stroke-linecap="round" stroke-linejoin="round" ';
   const labelX=points.length===2?(points[0].x+mid.x)/2:mid.x;
   const labelY=points.length===2?(points[0].y+mid.y)/2:mid.y;
-  const joints=isSelected?w.bends.map((q,i)=>{
-   const attrs=' data-bend="'+i+'" data-wire="'+w.id+'" cx="'+q.x+'" cy="'+q.y+'"';
+  const joints=isSelected?centeredWireBends(w).map((q,i)=>{
+   const attrs=' data-bend="'+i+'" data-wire="'+w.id+'" data-tooltip="Drag bend · Alt-double-click to remove" cx="'+q.x+'" cy="'+q.y+'"';
    return '<circle class="bend-target"'+attrs+' r="12" fill="transparent"/><circle class="bend"'+attrs+' r="5" fill="'+ink+'" stroke="#232034" stroke-width="1.4"/>';
   }).join(''):'';
-  return graphicShell(depth.get(w.id),'<g data-wire-group="'+w.id+'">'+ (isSelected?poly+'stroke="'+ink+'" stroke-width="'+(w.width+7)+'" opacity=".22"/>':'')+(ropeSvg(w).map(attrs=>poly+attrs+'/>').join(''))+poly+'class="hit" data-wire="'+w.id+'" stroke="transparent" stroke-width="'+Math.max(w.width+7,12)+'"/>'+(w.label?'<text x="'+labelX+'" y="'+(labelY-8)+'" text-anchor="middle" fill="'+ink+'" font-size="11">'+esc(w.label)+'</text>':'')+joints+'</g>');
+  return graphicShell(depth.get(w.id),'<g data-wire-group="'+w.id+'">'+ (isSelected?poly+'stroke="'+ink+'" stroke-width="'+(w.width+7)+'" opacity=".22"/>':'')+(ropeSvg(w).map(attrs=>poly+attrs+'/>').join(''))+poly+'class="hit" data-wire="'+w.id+'" data-tooltip="'+esc(w.label?w.label+' · Select string':'Select string · hold to trace connections')+'" stroke="transparent" stroke-width="'+Math.max(w.width+7,12)+'"/>'+(w.label?'<text x="'+labelX+'" y="'+(labelY-8)+'" text-anchor="middle" fill="'+ink+'" font-size="11">'+esc(w.label)+'</text>':'')+joints+'</g>');
  }).join('');
  $('wire-layer').innerHTML=wires;
 }
@@ -6034,7 +6255,7 @@ function graphicShell(depth,content){
 function drawLines(){
  drawWires();
  const depth=canvasDepth();
- $('stroke-layer').innerHTML=active().strokes.filter(s=>!s.card).map(s=>graphicShell(depth.get(s.id),renderingStrokes([s]))).join('');
+ $('stroke-layer').innerHTML=active().strokes.filter(s=>!s.card).map(s=>viewGraphicStroke(s,depth.get(s.id))).join('');
  drawDraft();drawRelations();applyConnectionFocus();
 }
 function openExternal(url){
@@ -6049,6 +6270,9 @@ function imgSrc(c){
  return '';
 }
 function cardMarkup(c,attached=[],ropes=new Map()){
+ const mode=viewDisplay(c,c.type==='joint'?'viewJoints':c.type==='pin'?'viewPins':'viewElements');
+ if(mode==='hide')return '<article class="card view-hidden" data-card="'+c.id+'" hidden></article>';
+ if(mode!=='original')return '<article class="card view-replacement" data-card="'+c.id+'">'+viewAlternate(c,mode)+'</article>';
  const [label,ico]=types[c.type],typeLabel=(c.showType==='show'||c.showType!=='hide'&&state.prefs.typeLabels),titleVisible=!!c.title&&(c.showTitle==='show'||c.showTitle!=='hide'&&state.prefs.cardTitles&&c.title!==label);
  const asset=canFramePicture(c)?imgSrc(c):'',gif=c.type==='image'&&asset&&isGif(c),gifMode=c.gifMode||state.prefs.gifMode;
  const isAttachment=['pdf','file','audio','video'].includes(c.type);
@@ -6065,21 +6289,35 @@ function cardMarkup(c,attached=[],ropes=new Map()){
   (isAttachment?needsFile?'<button class="card-open" data-action="replace-file" data-value="'+c.id+'">'+icon('upload')+' Add '+(c.type==='pdf'?'PDF':c.type)+'</button>':
   '<button class="card-open" data-open="'+c.id+'">'+icon(isPlaybackCard(c)?'play':ico)+' '+openText[c.type]+'</button>':'')+
   (c.type==='link'?'<button class="card-open" data-open="'+c.id+'">'+(c.targets?.length?'Jump to element':'Open link')+' ↗</button>':'')+(copyLayout?'</div>':'')+'</div>';
- const overlay='<svg class="paint-overlay" viewBox="0 0 1000 1000" preserveAspectRatio="none">'+renderingStrokes(attached)+'<g class="paint-live"></g></svg>';
+ const paint=boardOnly?attached.map(s=>{
+  const display=viewDisplay(s,'viewDrawings');
+  if(display==='hide')return '';
+  if(display==='original')return renderingStrokes([s],true);
+  const point=s.points[Math.floor(s.points.length/2)];
+  return '<foreignObject x="'+(point.x-175)+'" y="'+(point.y-100)+'" width="350" height="200">'+viewAlternate(s,display)+'</foreignObject>';
+ }).join(''):renderingStrokes(attached);
+ const overlay='<svg class="paint-overlay" viewBox="0 0 1000 1000" preserveAspectRatio="none">'+paint+'<g class="paint-live"></g></svg>';
  if(c.type==='image'||c.type==='sketch'){
   const picture=asset?(gif?(gifMode==='always'?framedPhoto(c,asset,'data-gif="'+esc(asset)+'" '):
    '<img class="photo" data-gif="'+esc(asset)+'" alt="'+esc(c.title)+'" style="'+photoStyle(c)+'">'):framedPhoto(c,asset)):'';
   content='<div class="image-area"><div class="media-origin">'+picture+overlay+'</div></div>'+(asset&&labels?'<div class="photo-caption">'+labels+'</div>':'')+(!asset&&c.type==='image'?'<button class="card-open empty-picture" data-action="replace-file" data-value="'+c.id+'">'+icon('upload')+' Add image</button>':'');
  }else if(c.type==='shape'||c.type==='group')content=(asset?'<div class="shape-picture"><div class="media-origin">'+framedPhoto(c,asset)+'</div></div>':'')+content;
  else if(c.type==='datetime')content='<div class="time-card">'+icon('calendar')+'<div>'+textEditableMarkup(c,'title','strong',titleVisible)+'<span>'+esc(timestampLabel(c.timestamp)||'Set date and time')+'</span></div></div>';
- else if(c.type==='pin')content='';
+ else if(['pin','joint'].includes(c.type))content='';
  if(c.type==='sketch')content+='<button class="card-open canvas-media-action" data-action="edit-whiteboard" data-value="'+c.id+'">'+icon('pen')+' Paint</button>';
  if(c.type==='button')content='<div class="launch-card"><button class="launch-button card-open" data-open="'+c.id+'">'+icon(c.launchMode==='play'?'play':'arrow')+'<span>'+esc(c.title||'Open')+'</span></button></div>';
  const inlineLinks=c.type!=='button'&&(c.targets?.length||c.links||(c.type!=='link'&&c.url))?'<button class="card-links" data-action="card-links" data-value="'+c.id+'" aria-label="Links on '+esc(c.title)+'" title="Open element links">'+icon('link')+'</button>':'';
- const ports=c.ports.map((p,i)=>'<button class="port '+(p.layer==='back'?'pin-back':'pin-front')+'" data-port="'+esc(p.id)+'" aria-label="Pin '+(i+1)+' on '+esc(c.title)+
-  '" data-tooltip="Select pin · Tap another pin to connect · Hold to trace" style="left:'+p.x*100+'%;top:'+p.y*100+'%;--port-size:'+pinDiameter(p)+'px;--pin-ink:'+color(p.color||c.pin)+'">'+ropeWrapMarkup(c,p,ropes)+'</button>').join('');
+ const portOffset=value=>'calc('+(value*100)+'% + '+(2*value-1)+'px)';
+ const ports=c.ports.map((p,i)=>{
+  const joint=c.type==='joint',x=joint?.5:p.x,y=joint?.5:p.y;
+  const label=joint?'Joint':'Pin '+(i+1)+' on '+c.title;
+  const tip=joint?'Joint · Show connected strings and alignment':'Pin · Show connected strings · Tap another pin to connect · Hold to trace';
+  return '<button class="port '+(joint?'joint-handle ':p.layer==='back'?'pin-back ':'pin-front ')+'" data-port="'+esc(p.id)+
+   '" aria-label="'+esc(label)+'" data-tooltip="'+tip+'" style="left:'+portOffset(x)+';top:'+portOffset(y)+';--port-size:'+pinDiameter(p)+'px;--pin-ink:'+color(p.color||c.pin)+'">'+
+   (joint?'':ropeWrapMarkup(c,p,ropes))+'</button>';
+ }).join('');
  const shape=resolvedShape(c),outline=shapeClip(shape,c.polygon),textInset=copyLayout&&shapeTextInset({...c,shape});
- return '<article class="card" data-card="'+c.id+'" data-type="'+c.type+'" data-texture="'+textureFor(c)+'" data-shape="'+shape+'"'+(asset?(c.pictureMatte?' data-photo="matte"':' data-photo="clear" data-alpha="true"'):'')+
+ return '<article class="card" data-card="'+c.id+'" data-type="'+c.type+'" data-tooltip="'+esc(c.title&&c.title!==label?c.title+' · '+label+' · Tap to select':label+' · Tap to select')+'" data-texture="'+textureFor(c)+'" data-shape="'+shape+'"'+(asset?(c.pictureMatte?' data-photo="matte"':' data-photo="clear" data-alpha="true"'):'')+
   ' style="--fill:'+color(c.fill)+';--ink:'+color(c.ink)+';--edge:'+color(c.edge)+';--pin:'+color(c.pin)+';'+(outline?'--shape-clip:'+outline+';':'')+(textInset?'--copy-inset:'+textInset.map(value=>value+'%').join(' ')+';':'')+textStyle(c)+'">'+
   '<div class="card-inner"><div class="element-surface">'+
   (asset&&c.pictureMatte?'<span class="picture-matte" style="background-color:'+pictureMatteColor(c)+'"></span>':'')+
@@ -6099,7 +6337,7 @@ function positionCard(node,c){
  node.style.setProperty('--media-h',c.h+'px');
 }
 function updateCardSelection(node,c){
- const chosen=!boardOnly&&selected.has(c.id),handles=chosen&&selected.size===1;
+ const chosen=!boardOnly&&selected.has(c.id),handles=chosen&&selected.size===1&&c.type!=='joint';
  node.querySelectorAll('[data-port]').forEach(pin=>{
   pin.classList.toggle('route-origin',pending?.a?.card===c.id&&pending.a.port===pin.dataset.port);
   const focused=chosen&&focusedPin===pin.dataset.port;
@@ -6151,20 +6389,20 @@ function updateToolStatus(){
  $('board').classList.toggle('wiring',tool==='wire'||!!pending);
  $('board').classList.toggle('placing',placing);
  $('board').classList.toggle('panning',tool==='hand'||space);
- const msg=!openCase()?'Create or open a case':cropOwner()?'Drag the picture · Scroll or use zoom buttons':whiteboardOwner()?'Draw inside the whiteboard':pending?'Tap a pin or string to connect · tap empty space for a bend':tool==='wire'?'Tap a pin or string to start routing':pinOrigin()?(state.prefs.pinQuickConnect?'Tap another highlighted pin to connect':'Start a string from this pin'):additiveSelection&&tool==='select'?'Tap elements to add or remove them':state.prefs.smartPointer&&['select','hand'].includes(tool)?'Drag an element to move it · Shift-drag empty space to select':magnetMode&&tool==='select'?'Magnet on · drag a card near another edge':placing?'Click the board to place the element':isDraw?(tool==='laser'?'Press and drag to point':tool==='erase'?'Click or drag over a drawing to erase':'Draw on the board or inside an image'):'';
+ const msg=!openCase()?'Create or open a case':cropOwner()?'Drag the picture · Scroll or use zoom buttons':whiteboardOwner()?'Draw inside the whiteboard':pending?'Tap a pin or string to connect · tap empty space for a bend':tool==='wire'?'Tap a pin or string to start routing':pinOrigin()?(state.prefs.pinQuickConnect?'Tap another highlighted pin to connect':'Start a string from this pin'):additiveSelection&&tool==='select'?'Tap elements to add or remove them':motionArm?'Drag the tapped element now':state.prefs.smartMotion&&['select','hand'].includes(tool)?'Drag to select · Tap an element, then immediately drag it to move':state.prefs.smartPointer&&['select','hand'].includes(tool)?'Drag an element to move it · Shift-drag empty space to select':magnetMode&&tool==='select'?'Magnet on · drag a card near another edge':placing?'Click the board to place the element':isDraw?(tool==='laser'?'Press and drag to point':tool==='erase'?'Click or drag over a drawing to erase':'Draw on the board or inside an image'):'';
  $('hint').textContent=msg;
  $('status').textContent=msg|| (selected.size?selected.size+' selected':'Drag empty space to select · Space to pan');
  if(!$('toolbar').firstElementChild)$('toolbar').innerHTML=grip('toolbar')+toolList.map(([id,label,key,ico])=>id==='|'?'<hr>':'<button data-tool="'+id+'" aria-label="'+label+(key?' ('+key+')':'')+'" data-tooltip="' + esc(defaultTooltip('tool-'+id,toolDescriptions[id]||label)) + '" aria-pressed="'+(id===tool)+'" class="'+(id===tool?'active':'')+'">'+icon(ico||id)+'</button>').join('');
  $('toolbar').querySelectorAll?.('[data-tool]').forEach(b=>{const on=b.dataset.tool==='magnet'?magnetMode:b.dataset.tool===tool;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});
 }
 function render(inspect=true){
- const p=active();syncCompactShell();applyTheme();renderAccount();
+ const p=active();syncCompactShell();applyTheme();renderAccount();updateViewModeAppearance();
  $('board').classList.toggle('case-closed',!openCase());
  $('view-button').disabled=!openCase();$('paste-button').disabled=!openCase();
  const nav=renderCaseNavigation();if(nav!==lastCaseNavigation){$('projects').innerHTML=nav;lastCaseNavigation=nav;}
  $('project-title').textContent=p.name;$('crumb').textContent=openCase()?(lockerSession?'Locker · ':'')+p.name:'Cases';
  $('locker-exit').hidden=!lockerSession;
- $('counts').textContent=p.cards.length+' elements · '+p.wires.length+' connections';
+ $('counts').textContent=p.cards.filter(c=>c.type!=='joint').length+' elements · '+p.wires.length+' strings';
  document.querySelector('[data-action=undo]').disabled=!p.history.length;document.querySelector('[data-action=redo]').disabled=!p.future.length;
  renderCards();view();updateToolStatus();if(inspect)renderInspector();
 }
@@ -6207,7 +6445,11 @@ function renderInspector(){
   title=types[c.type][0];ico=types[c.type][1];tabs=menusForCard(c);
  }else if(inspectTab!=='grid'&&w){
   title='String';ico='network';tabs=menusForString(w);
-  if(stringMenuOrigin)body=small('return-pin-menu','Back to pins','undo');
+  if(stringMenuOrigin&&joinedStrings(stringMenuOrigin).some(wire=>wire.id===w.id)){
+   const joint=cardBy(stringMenuOrigin.card)?.type==='joint';
+   body=section('Connection',small('return-pin-menu',joint?'Back to joint':'Back to pin','undo')+
+    small('disconnect-string',joint?'Disconnect from joint':'Disconnect from pin','close',w.id));
+  }
  }else if(inspectTab!=='grid'&&s){
   title='Drawing stroke';ico='pen';tabs=menusForStroke(s);
  }else if(inspectTab!=='grid'&&selected.size>1){
@@ -6219,6 +6461,7 @@ function renderInspector(){
  }else{
   body=section('Grid & layout',gridFields())+section('Rulers and guides',layoutGuideFields())+section('Theme',themeSettingTiles()+swatches('accent')+form(field('Theme accent','p.accent',prefs.accent||themeChoice(document.body.dataset.theme)[2],'color')))+section('Quick reference','<div class="quickrow">Route a string <kbd>W</kbd></div><div class="quickrow">Pan board <kbd>Space</kbd></div><div class="quickrow">Fit to view <kbd>0</kbd></div><div class="quickrow">Search <kbd>Ctrl / ⌘ K</kbd></div>');
  }
+ if((c||w||s)&&inspectTab!=='grid'&&inspectTab!=='drawing')tabs.push(tab('presentation','View Mode',()=>presentationMenu(c||w||s)));
  if(tabs.length){
   const page=tabs.find(t=>t.id===elementTab)||tabs[0];
   elementTab=page.id;
@@ -6233,6 +6476,7 @@ function renderInspector(){
 }
 function choose(id){
  if(!openCase())return;
+ clearMotionArm();
  additiveSelection=false;
  if(inlineSession)finishInlineEdit();
  if(edgeCrop)cancelEdgeCrop();
@@ -6260,9 +6504,9 @@ function chooseFiles(mode,point=null){
  if(!openCase())return;
  fileMode=mode;filePlacement=point?{owner:openCase().id,point}:null;const input=$('file');
  const [action,id]=mode.split(':'),card=action==='replace'?cardBy(id):null;
- const kind=['embed','frame'].includes(action)?'image':card&&['image','video','audio','pdf'].includes(card.type)?card.type:mode;
+ const kind=['embed','frame','view-alt'].includes(action)?'image':card&&['image','video','audio','pdf'].includes(card.type)?card.type:mode;
  input.accept=kind==='gif'?'image/gif':kind==='image'?'image/*':kind==='audio'?'audio/*':kind==='video'?'video/*':kind==='pdf'?'application/pdf':'';
- input.multiple=!['replace','frame'].includes(action);input.value='';input.click();
+ input.multiple=!['replace','frame','view-alt'].includes(action);input.value='';input.click();
 }
 function option(action,caption,ico,value=''){
  return '<button data-action="'+action+'" data-value="'+esc(value)+'">'+icon(ico)+esc(caption)+'</button>';
@@ -6322,6 +6566,7 @@ function renameDialog(id=openCase()?.id){
  $('dialog').querySelector('input').select();
 }
 function switchProject(id,fit=false){
+ clearMotionArm();
  finishInlineEdit(false);inlineTap=null;closePicker();
  if(lockerSession)return leaveLocker(()=>switchProject(id,fit));
  if($('dialog').dataset.area!=='locker')lockArchives();
@@ -6375,6 +6620,10 @@ function setField(input,restore=false){
  rememberNumericChange(input,previous,val);
  if(numeric&&preciseNumber(input))input.defaultValue=input.value;
  if(input.type==='checkbox')input.defaultChecked=input.checked;
+ if(group==='present'){
+  const item=itemById([...selected][0]);if(item&&key==='text')change(()=>{(item.presentation||={mode:'original'}).text=String(val).slice(0,5000);},{inspect:false});
+  return;
+ }
  if(group==='slot'){saveProfileSlot(key,val);return;}
  if(group.startsWith('ep')){changeProfileField(group,key,axis,tail,val);if(group==='ep'&&key==='color')updateStringPalette(input);return;}
  if(group==='p'){
@@ -6538,13 +6787,20 @@ async function filesToBoard(files,at=defaultPoint(),mode='auto'){
  if(!files.length||!openCase())return;
  const owner=active().id;
  try{
-  const detectSize=state.prefs.autoImage&&!mode.startsWith('embed:')&&!mode.startsWith('frame:');
+  const detectSize=state.prefs.autoImage&&!mode.startsWith('embed:')&&!mode.startsWith('frame:')&&!mode.startsWith('view-alt:');
   const items=await Promise.all([...files].map(async f=>{
    const type=fileType(f),src=sourceFor(f,await readFile(f),type);
    const size=type==='image'&&detectSize?await imageDimensions(src):null;
    return {f,type,src,size};
   }));
   if(active().id!==owner){toast('Switch back to the original project to add these files.');return;}
+  if(mode.startsWith('view-alt:')){
+   const target=itemById(mode.slice(9)),item=items[0];
+   if(!target)return;
+   if(item.type!=='image'||!imageMIME.test(item.src)){toast('Choose an image for View Mode.');return;}
+   change(()=>target.presentation={text:'',...target.presentation,mode:'image',image:{src:item.src,filename:item.f.name}});
+   toast('Alternate image added');return;
+  }
   if(mode.startsWith('embed:')||mode.startsWith('frame:')){
    const [action,id]=mode.split(':'),c=cardBy(id);
    if(!c)return;
@@ -6583,6 +6839,7 @@ const safeFilename=name=>name.replace(/[^a-z0-9_-]+/gi,'-').replace(/^-+|-+$/g,'
 const filename=()=>safeFilename(active().name);
 async function exportJson(p,template=false){
  const exported={id:p.id,kind:p.kind,archived:!!p.archived,view:p.view,...snapshot(p)};
+ for(const item of [...exported.cards,...exported.wires,...exported.strokes])if(item.presentation?.image)delete item.presentation.image.attachmentId;
  await Promise.all(exported.cards.map(async c=>{
   delete c.attachmentId;
    for(const image of c.images||[])delete image.attachmentId;
@@ -6612,7 +6869,7 @@ function readProject(input,name,preserveIds=false){
  const string=(v,max=10000)=>typeof v==='string'?v.slice(0,max):'';
  p.kind=schemes.some(s=>s[0]===input.kind)?input.kind:'blank';
  p.cards=input.cards.filter(c=>c&&Object.prototype.hasOwnProperty.call(types,c.type)).map(c=>{
-  const item=makeCard(c.type,num(c.x,0),num(c.y,0));
+  const item=makeCard(c.type==='pin'&&c.junction?'joint':c.type,num(c.x,0),num(c.y,0));
   item.id=restoredId(c.id);ids.set(c.id,item.id);const portIds=new Map();ports.set(c.id,portIds);
   if(Array.isArray(c.ports))item.ports=c.ports.filter(Boolean).map(port=>{const id=preserveIds&&safeBoardId(port.id)&&!Array.from(portIds.values()).includes(port.id)?port.id:uid();portIds.set(port.id,id);return {id,x:num(port.x,.5,0,1),y:num(port.y,.5,0,1),size:num(port.size,14,1,128),layer:port.layer==='back'?'back':'front',...(port.color?{color:color(port.color)}:{})};});
   Object.assign(item,{w:num(c.w,item.w,24,3000),h:num(c.h,item.h,24,3000),title:string(c.title,10000),body:string(c.body,240000),url:string(c.url,3000),fill:color(c.fill,item.fill),ink:color(c.ink,item.ink),edge:color(c.edge,item.edge),pin:color(c.pin,item.pin),shape:readShape(c),polygon:readPolygon(c.polygon),...readPictureBackground(c),...readCrop(c),loop:c.loop===true,autoplay:c.autoplay===true,filename:string(c.filename,250),demo:c.demo===true,checked:Array.isArray(c.checked)?c.checked.filter(Number.isInteger):[],rate:num(c.rate,1,.5,3),volume:num(c.volume,1,0,1),playhead:num(c.playhead,0,0,100000)});
@@ -6620,9 +6877,10 @@ function readProject(input,name,preserveIds=false){
   else if(typeof c.src==='string'&&assetMIME.test(c.src))item.src=c.src;
   if(Array.isArray(c.images))item.images=readEmbeddedImages(c.images);
   if(c.cropEdges)item.cropEdges=readCropEdges(c.cropEdges);
+  if(c.presentation)item.presentation=readPresentation(c.presentation);
   if(c.type==='group'&&c.foregroundFrame===true)item.foregroundFrame=true;
   if(Number.isFinite(c.stack))item.stack=c.stack;
-  if(c.type==='pin'&&c.junction===true)item.junction=true;
+  if(item.type==='joint')normalizeJoint(item);
   if(c.type==='sketch')item.brush=readBrush(c.brush);
   if(item.type==='button')item.launchMode=c.launchMode==='play'?'play':'open';
   item.links=string(c.links,12000);
@@ -6641,10 +6899,10 @@ function readProject(input,name,preserveIds=false){
  });
  const ref=r=>r&&ids.has(r.card)&&ports.get(r.card).has(r.port)?{card:ids.get(r.card),port:ports.get(r.card).get(r.port)}:null;
  p.wires=(Array.isArray(input.wires)?input.wires:[]).filter(Boolean).flatMap(w=>{
-  const a=ref(w.a),b=ref(w.b);return a&&b?[makeWire(a,b,Array.isArray(w.bends)?w.bends.map(point):[],{id:restoredId(w.id),color:color(w.color),width:num(w.width,2,.5,64),style:validRopeStyle(w.style),label:string(w.label,200),layer:num(w.layer,0,-1,1),...(Number.isFinite(w.stack)?{stack:w.stack}:{}),...readWireGeometry(w)})]:[];
+  const a=ref(w.a),b=ref(w.b);return a&&b?[makeWire(a,b,Array.isArray(w.bends)?w.bends.map(point):[],{id:restoredId(w.id),color:color(w.color),width:num(w.width,2,.5,64),style:validRopeStyle(w.style),label:string(w.label,200),layer:num(w.layer,0,-1,1),...(w.presentation?{presentation:readPresentation(w.presentation)}:{}),...(Number.isFinite(w.stack)?{stack:w.stack}:{}),...readWireGeometry(w)})]:[];
  });
- p.strokes=(Array.isArray(input.strokes)?input.strokes:[]).filter(s=>s&&(!s.card||ids.has(s.card))&&Array.isArray(s.points)&&s.points.length).map(s=>({id:restoredId(s.id),...(Number.isFinite(s.stack)?{stack:s.stack}:{}),card:ids.get(s.card)||null,points:s.points.map(point),brush:readBrush({type:s.brush}).type,shape:['rectangle','ellipse','line'].includes(s.shape)?s.shape:'free',width:num(s.width,3,.5,s.card?4000:160),opacity:num(s.opacity,1,.05,1),color:color(s.color)}));
- const g=input.grid||{};p.grid={size:num(g.size,24,4,160),pattern:['dots','lines','ruled','crosses','checker','none'].includes(g.pattern)?g.pattern:'dots',color:g.color?color(g.color):'',background:g.background?color(g.background):'',snap:g.snap!==false,snapSize:g.snapSize===undefined?g.snap!==false:g.snapSize!==false,snapStrings:g.snapStrings!==false,opacity:num(g.opacity,.8,0,1),line:num(g.line,1,.5,8),...readGridGuides(g),...readArrangeSettings(g)};
+ p.strokes=(Array.isArray(input.strokes)?input.strokes:[]).filter(s=>s&&(!s.card||ids.has(s.card))&&Array.isArray(s.points)&&s.points.length).map(s=>({id:restoredId(s.id),...(s.presentation?{presentation:readPresentation(s.presentation)}:{}),...(Number.isFinite(s.stack)?{stack:s.stack}:{}),card:ids.get(s.card)||null,points:s.points.map(point),brush:readBrush({type:s.brush}).type,shape:['rectangle','ellipse','line'].includes(s.shape)?s.shape:'free',width:num(s.width,3,.5,s.card?4000:160),opacity:num(s.opacity,1,.05,1),color:color(s.color)}));
+ const g=input.grid||{};p.grid={size:num(g.size,24,4,160),pattern:['dots','lines','ruled','crosses','checker','none'].includes(g.pattern)?g.pattern:'dots',color:g.color?color(g.color):'',background:g.background?color(g.background):'',snap:g.snap!==false,snapSize:g.snapSize===undefined?g.snap!==false:g.snapSize!==false,snapStrings:g.snapStrings!==false,opacity:num(g.opacity,.8,0,1),line:num(g.line,1,.5,8),...readGridGuides(g),...readArrangeSettings(g),...readViewFlags(g)};
  if(input.view)p.view={...point(input.view),z:num(input.view.z,1,MIN_ZOOM,MAX_ZOOM)};
  importRelations(input,p,ids,restoredId);
  return p;
@@ -6716,6 +6974,7 @@ function selectionModifier(event){
  return event.shiftKey?'add':'';
 }
 function selectItem(id,extend,solo=false){
+ stringMenuOrigin=null;
  const group=solo?[id]:groupMembers(id);
  connectionFocus=null;
  if(!selected.has(id))elementTab='content';
@@ -6757,7 +7016,7 @@ function eraseAt(e){
  });
  if(hit){active().strokes=active().strokes.filter(s=>s.id!==hit.id);drag.moved=true;renderCards();}
 }
-const board=$('board'),isUI=e=>e.target.closest(' #canvas-island,#crop-guide,#toolbar,#profile-legend,#edit-tools,#pin-prompt,.zoom,#minimap,#map-toggle,#empty button,#exit-view,.card-open,.card-links,.gif-button,.check-items label,input');
+const board=$('board'),isUI=e=>e.target.closest(' #canvas-island,#crop-guide,#toolbar,#profile-legend,#edit-tools,#pin-prompt,.zoom,#minimap,#map-toggle,#empty button,#exit-view,#view-settings,.card-open,.card-links,.gif-button,.check-items label,input');
 board.addEventListener('pointerdown',beginCanvasTouch,true);
 board.addEventListener('pointermove',moveCanvasTouch,true);
 board.addEventListener('pointerup',endCanvasTouch,true);
@@ -6786,8 +7045,16 @@ board.addEventListener('pointerdown',e=>{
  const el=e.target,cEl=el.closest('[data-card]'),c=cEl&&cardBy(cEl.dataset.card),q=worldPoint(local(e));
  const wire=el.closest('[data-wire]'),stroke=el.closest('[data-stroke]');
  const itemId=wire?.dataset.wire||stroke?.dataset.stroke||c?.id;
- const smart=state.prefs.smartPointer&&['hand','select'].includes(tool)&&!pending;
- const hand=tool==='hand'&&!extend&&!smart;
+ if(!extend&&inlineSession?.node.contains(el)&&el.closest('[contenteditable]'))return;
+ const motion=state.prefs.smartMotion&&['hand','select'].includes(tool)&&!space&&!boardOnly&&!pending&&!pinOrigin();
+ const primed=motion&&takeMotionArm(c?.id);
+ if(motion&&!primed&&!el.closest('[data-resize]')){
+  finishInlineEdit(false);
+  beginDrag('box',e,{ids:new Set(extend?selected:[]),extend,smartMotion:true,tapItem:itemId});
+  return;
+ }
+ const smart=!motion&&state.prefs.smartPointer&&['hand','select'].includes(tool)&&!pending;
+ const hand=tool==='hand'&&!extend&&!smart&&!motion;
  if(space||boardOnly||hand||smart&&!extend&&!itemId){
   finishInlineEdit(false);e.preventDefault();
   const tapItem=hand&&!space&&!boardOnly?itemId:null;
@@ -6796,7 +7063,7 @@ board.addEventListener('pointerdown',e=>{
   return;
  }
  const line=el.closest('[data-inline-copy]');
- if((tool==='select'||smart)&&!pending&&!extend&&!e.altKey&&line&&c){
+ if(!motion&&(tool==='select'||smart)&&!pending&&!extend&&!e.altKey&&line&&c){
   if(inlineSession?.node===line)return;
   if(smart)armInlineTap(e,c,line);
   else if(e.pointerType==='touch'){armInlineTap(e,c,line);return;}
@@ -6818,10 +7085,14 @@ board.addEventListener('pointerdown',e=>{
   beginDrag('draw',e,{stroke,rect});paintDraft();return;
  }
  const wiring=tool==='wire'||pending;
- if(wiring||pinOrigin()){
+ const fromFocused=pinOrigin();
+ if(fromFocused&&!wiring&&wire&&joinedStrings(fromFocused).some(w=>w.id===wire.dataset.wire)){
+  attachedStringMenu(wire.dataset.wire+'|'+fromFocused.port);return;
+ }
+ if(wiring||fromFocused){
   const junction=e.altKey?null:snapToString(q);
   if(junction){
-   if(!wiring){const origin=pinOrigin();pinClick(origin,e.shiftKey,e.altKey);}
+   if(!wiring)pinClick(fromFocused,e.shiftKey,e.altKey);
    pinClick(null,e.shiftKey,e.altKey,junction);return;
   }
  }
@@ -6924,7 +7195,8 @@ function updateWirePosition(wire,index){
   label.setAttribute('x',points.length===2?(points[0].x+mid.x)/2:mid.x);
   label.setAttribute('y',(points.length===2?(points[0].y+mid.y)/2:mid.y)-8);
  }
- group.querySelectorAll('[data-bend]').forEach(bend=>{const point=wire.bends[Number(bend.dataset.bend)];bend.setAttribute('cx',point.x);bend.setAttribute('cy',point.y);});
+ const bends=centeredWireBends(wire,getPort(wire.a,index),getPort(wire.b,index));
+ group.querySelectorAll('[data-bend]').forEach(bend=>{const point=bends[Number(bend.dataset.bend)];bend.setAttribute('cx',point.x);bend.setAttribute('cy',point.y);});
 }
 let latestPointer=null,pointerFrame=0;
 function updatePointer(e){
@@ -7023,7 +7295,13 @@ function endDrag(e,cancel=false){
   change(p=>p.strokes.push(done.stroke),{inspect:false});feedback();return;
  }
  if(done.kind==='box'){
-  done.element?.remove();selected=done.ids;inspectTab='board';focusedPin=null;connectionFocus=null;
+  done.element?.remove();inspectTab='board';focusedPin=null;connectionFocus=null;
+  if(done.smartMotion&&!done.moved&&done.tapItem&&itemById(done.tapItem)){
+   selectItem(done.tapItem,done.extend,!cardBy(done.tapItem));render();
+   if(cardBy(done.tapItem)&&!done.extend){armMotion(done.tapItem);updateToolStatus();}
+   return;
+  }
+  selected=done.ids;
   if(done.moved){
    const a=worldPoint(done.start),b=worldPoint(local(e)),left=Math.min(a.x,b.x),right=Math.max(a.x,b.x),top=Math.min(a.y,b.y),bottom=Math.max(a.y,b.y);
    const hits=new Set();
@@ -7172,11 +7450,12 @@ async function exportPng(){
    const {x,y}=getPort(endpoint(c,port.id));
    const radius=Math.max(.25,diameter/2-.5);
    ctx.beginPath();
-   if(c.type==='pin'&&['square','round-square'].includes(c.shape))ctx.roundRect(x-radius,y-radius,radius*2,radius*2,c.shape==='square'?0:radius/2);
+   if(c.type==='joint'){ctx.moveTo(x,y-radius);ctx.lineTo(x+radius,y);ctx.lineTo(x,y+radius);ctx.lineTo(x-radius,y);ctx.closePath();}
+   else if(c.type==='pin'&&['square','round-square'].includes(c.shape))ctx.roundRect(x-radius,y-radius,radius*2,radius*2,c.shape==='square'?0:radius/2);
    else ctx.arc(x,y,radius,0,Math.PI*2);
    const ink=port.color||c.pin;
    ctx.fillStyle=diameter<5?ink:bg;ctx.strokeStyle=ink;ctx.lineWidth=Math.min(1,diameter/2);ctx.fill();ctx.stroke();
-   for(const {wire,radius} of ropeWrapLayers(c,port,ropes)){
+   for(const {wire,radius} of c.type==='joint'?[]:ropeWrapLayers(c,port,ropes)){
     ctx.save();ctx.lineCap='round';
     for(const paint of ropeLayers(wire)){
      ctx.strokeStyle=paint.color;ctx.lineWidth=paint.width;ctx.setLineDash(paint.dashes);ctx.lineDashOffset=paint.offset;
@@ -7220,7 +7499,7 @@ async function exportPng(){
   ctx.drawImage(asset,x+(w-dw)*cropX/100,y+(h-dh)*cropY/100,dw,dh);ctx.restore();
  }
  function drawExportCard(source,assets){
-  if(source.type==='pin')return;
+  if(['pin','joint'].includes(source.type))return;
   const c={...source,...cardFrame(source),shape:resolvedShape(source)};
   const photo=['image','sketch'].includes(c.type),{main,embedded}=assets;
   const drawEmbedded=layer=>embedded.filter(({item})=>item.layer===layer).forEach(({item,img})=>drawPicture(img,item,c.x+c.w*item.x/100,c.y+c.h*item.y/100,c.w*item.w/100,c.h*item.h/100));
@@ -7321,9 +7600,11 @@ const actions={
  'profile-wire-color':value=>{if(profileDraft?.type==='string'){profileDraft.values.color=color(value);renderSettingsWindow('profiles');}},
  'align-text':applyTextPosition,'align-profile':alignProfile,'choose-outline':chooseOutline,'edit-polygon':polygonDialog,
  'crop-picture':editPicture,'crop-zoom':value=>zoomPicture(Number(value)),'finish-canvas-edit':closeCanvasEditor,
- 'resize-selection':adjustSelectionSize,
+ 'toggle-smart-motion':toggleSmartMotion,'resize-selection':adjustSelectionSize,
  'toggle-overview':toggleBoardOverview,'toggle-smart-pointer':()=>{state.prefs.smartPointer=!state.prefs.smartPointer;save();render();toast(state.prefs.smartPointer?'Smart pointer on':'Smart pointer off');},
  'bind-control':startBindingControl,'clear-keybind':clearKeybind,
+ 'view-settings':()=>showSettings('view'),'view-upload':id=>chooseFiles('view-alt:'+id),
+ 'view-remove-image':id=>{const item=itemById(id);if(item?.presentation?.image)change(()=>{delete item.presentation.image;if(item.presentation.mode==='image')item.presentation.mode='original';});},
  'reset-keybinds':()=>{state.prefs.keybindings={};state.prefs.controlBindings=[];save();updateShortcutTips();renderSettingsWindow('keys');},
  'keybinds':()=>showSettings('keys'),'toggle-legend':toggleProfileLegend,'legend-apply':useLegendProfile,'legend-dock':()=>dockPanel('profile-legend'),
  'toggle-multi-select':toggleAdditiveSelection,'show-arrange':showArrange,'arrange-exit':()=>{inspectTab='board';showInspector();},
@@ -7336,7 +7617,12 @@ const actions={
  'add-menu':showAddMenu,'add-kind':addKind,'attach-picture':chooseFiles,'play-item':id=>openItem(id,true),
  'clear-picture':id=>{const c=cardBy(id);if(c)change(()=>{delete c.src;delete c.attachmentId;delete c.filename;delete c.ocr;delete c.imageMarks;});},
  'remove-picture':id=>{const c=cardBy([...selected][0]);if(c)change(()=>c.images=c.images.filter(i=>i.id!==id));},
- 'edit-connected-string':attachedStringMenu,'return-pin-menu':returnToPinMenu,
+ 'edit-connected-string':attachedStringMenu,'return-pin-menu':returnToPinMenu,'disconnect-string':disconnectFocusedString,
+ 'delete-joint':id=>{if(cardBy(id)?.type==='joint'){
+  selected=new Set([id]);focusedPin=null;connectionFocus=null;deleteSelection();
+ }},
+ 'pin-alignment':inspectFocusedPin,'string-alignment':()=>{if(wireBy([...selected][0])){elementTab='route';showInspector();}},
+
  new:()=>templates(true),templates:()=>templates(),create:createDialog,rename:id=>{$('settings-window').close();renameDialog(id||openCase()?.id);},close:closeDialog,
  'manage-cases':manageCases,'case-options':caseOptions,
  'open-case':id=>{closeDialog();switchProject(id);},
@@ -7360,7 +7646,7 @@ const actions={
  'dock-settings':()=>dockPanel('settings-window'),'dock-inspector':()=>dockPanel('inspector'),'dock-all':()=>dockPanel(),
  'apply-pin-size':()=>{
   if(!active().cards.some(c=>c.ports.length)){toast('This board has no pins yet.');return;}
-  change(p=>p.cards.forEach(c=>c.ports.forEach(port=>port.size=state.prefs.pinSize)));
+  change(p=>p.cards.filter(c=>c.type!=='joint').forEach(c=>c.ports.forEach(port=>port.size=state.prefs.pinSize)));
   toast('Pin size applied to this board');
  },
  'next-angle':()=>{if($('settings-window').querySelector('.angle-dial')?.dataset.dragged)return;const options=[0,15,30,45,60,90],before=state.prefs.wireAngle;state.prefs.wireAngle=options.find(n=>n>before)??0;rememberNumericChange($('settings-window').querySelector('.angle-dial'),before,state.prefs.wireAngle);setAngleControl(state.prefs.wireAngle);save();},
@@ -7444,6 +7730,8 @@ document.addEventListener('click',e=>{
   }else if(group==='c'){
    const c=cardBy([...selected][0]);if(c&&key==='launchMode'&&c.type==='button')change(()=>c.launchMode=raw==='play'?'play':'open');
    if(c&&key==='pictureMatte'&&imgSrc(c))change(()=>c.pictureMatte=raw==='true');
+  }else if(group==='present'){
+   const item=itemById([...selected][0]);if(item&&presentationModes.some(([id])=>id===raw))change(()=>item.presentation={text:'',...item.presentation,mode:raw});
   }else if(group==='g'){change(p=>p.grid[key]=raw);if($('settings-window').open)renderSettingsWindow($('settings-window').dataset.tab);
   }else if(group==='gif'){
    const card=cardBy([...selected][0]);
@@ -7526,7 +7814,9 @@ async function init(){
   }
   state.centerPinDefaultsV1=true;save();
  }
- for(const p of [...state.templates,...state.projects.flatMap(project=>[project,...project.history,...project.future])])clampRelations(p);
+ for(const p of [...state.templates,...state.projects.flatMap(project=>[project,...project.history,...project.future])]){
+  p.cards.forEach(normalizeJoint);clampRelations(p);
+ }
  if(!state.pinDefaultsUpdated){
   for(const p of state.projects)for(const saved of [p,...p.history,...p.future]){
    pruneLegacyPorts(saved);

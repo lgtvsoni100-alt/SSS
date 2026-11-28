@@ -1,4 +1,4 @@
-# Connect The Dots 7
+# Connect The Dots 8
 
 [Open the website](https://threadline-board.infinitepastry.chatgpt.site/).
 
@@ -21,7 +21,7 @@ On Android, the tool dock stays on screen. **Tools** opens the markup sheet and 
 
 The laser draws only while pressed. Set its trail, width, spacing, glow and linger under **Tools → Laser settings**. **Settings → Locker** lets you set or change the password for encrypted archived boards. Folders and encrypted Locker cases sync with the workspace.
 
-[Open the standalone HTML in a browser](https://threadline-board.infinitepastry.chatgpt.site/downloads/Connect-the-dots.html). Download the HTML to use it offline.
+[Download the standalone HTML](https://threadline-board.infinitepastry.chatgpt.site/downloads/download.html). Download the HTML to use it offline.
 
 Tap text or a title on the board to edit it directly. Select and delete the title to remove it. Use the floating controls for formatting, edge cropping and grid-aware size adjustments. Strings have seven rope textures and show a wrap around every connected pin.
 
@@ -37,8 +37,10 @@ Use **Keybinds** to remap shortcuts or assign number keys to saved profiles. Ope
 
 Click **Map** to expand the overview. The synchronized workspace limit is 256 MB after compression and encoding. Update each device to v7 to sync workspaces beyond the earlier limit.
 
+Tap a pin or diamond-shaped joint to highlight its connections, then select a string to disconnect it. **View Mode** lets you hide items or show alternate text and images. Turn on **Smart Motion** in **Settings → Layout** to drag-select or tap and immediately drag an element to move it.
+
 APK SHA-256
 
 ```text
-d1348784f716c53436457d5cf0c3c4083cd4a22a76187650df8928a8baf998a4
+599573f417624f7d4cee8651e8448f7bca37ef83a7ab5d97ddfb72cbd4e60c5b
 ```
